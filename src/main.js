@@ -72,13 +72,16 @@ async function survey(name, lat, lon, step = () => {}) {
 
 // ---------- camera: slow orbit (intro) and fly-in ----------
 let orbit = null;
+const orbitCam = { range: 3200, pitch: -32 }; // tweened by the landing page's scroll story
 function startOrbit(lat, lon, h = 0, range = 3200, pitch = -32) {
   stopOrbit();
+  gsap.killTweensOf(orbitCam);
+  Object.assign(orbitCam, { range, pitch });
   const target = Cesium.Cartesian3.fromDegrees(lon, lat, h);
   let heading = camera.heading;
   orbit = () => {
     heading += 0.0007;
-    camera.lookAt(target, new Cesium.HeadingPitchRange(heading, Cesium.Math.toRadians(pitch), range));
+    camera.lookAt(target, new Cesium.HeadingPitchRange(heading, Cesium.Math.toRadians(orbitCam.pitch), orbitCam.range));
   };
   scene.preRender.addEventListener(orbit);
 }
@@ -122,8 +125,63 @@ function showIntroPanel(id) {
   const other = id === 'landing' ? 'report' : 'landing';
   $(other).hidden = true;
   $(id).hidden = false;
-  gsap.fromTo(`#${id} > *`, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.06 });
+  document.querySelector('.intro-left').scrollTop = 0;
+  const kids = id === 'landing' ? '.hero-block > *' : '#report > *';
+  gsap.fromTo(kids, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.06 });
 }
+
+// ---------- landing: scroll story (the frame caption and camera follow the sections) ----------
+const SECTION_CAM = {
+  how: { range: 2200, pitch: -24 },
+  why: { range: 1300, pitch: -13 },
+  hazards: { range: 4400, pitch: -44 },
+  data: { range: 3000, pitch: -86 },
+  limits: { range: 2500, pitch: -30 },
+  faq: { range: 2500, pitch: -30 },
+};
+const introLeft = document.querySelector('.intro-left');
+let storyAt = null;
+function storyTo(sec) {
+  if (sec === storyAt || $('landing').hidden || busy) return;
+  storyAt = sec;
+  const cta = $('intro-cta');
+  const text = sec?.dataset.cta || 'Survey any street';
+  if (cta.textContent !== text) {
+    gsap.to(cta, {
+      opacity: 0,
+      y: -12,
+      duration: 0.25,
+      onComplete: () => {
+        cta.textContent = text;
+        gsap.fromTo(cta, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' });
+      },
+    });
+  }
+  const cam = SECTION_CAM[sec?.id] || { range: 3200, pitch: -32 };
+  if (orbit) gsap.to(orbitCam, { ...cam, duration: 2.2, ease: 'power2.inOut', overwrite: true });
+}
+introLeft.addEventListener(
+  'scroll',
+  () => {
+    const mid = introLeft.getBoundingClientRect().top + introLeft.clientHeight * 0.45;
+    let current = null;
+    const secs = [...document.querySelectorAll('#landing .atlas-sec')];
+    secs.forEach((sec) => {
+      if (sec.getBoundingClientRect().top < mid) current = sec;
+    });
+    if (introLeft.scrollTop + introLeft.clientHeight >= introLeft.scrollHeight - 4) current = secs[secs.length - 1]; // bottom reached
+    storyTo(current);
+  },
+  { passive: true },
+);
+document.querySelector('.scroll-hint').addEventListener('click', (e) => {
+  e.preventDefault();
+  $('how').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('back-to-top').addEventListener('click', () => {
+  introLeft.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => $('hero-q').focus({ preventScroll: true }), 600);
+});
 
 // ---------- survey report ----------
 const rSteps = [...document.querySelectorAll('#r-steps li')];
@@ -158,8 +216,14 @@ function fillReport(res) {
     const named = /^\d+ km /.test(t) ? `${q.best.year} quake near ${t.replace(/^\d+ km [NSEW]+ of /, '')}` : t.replace(/ Earthquake$/i, ' quake');
     $('r-quake-line').textContent = `${FELT[m - 1]} shaking reached this address in the ${named} (M${q.best.mag.toFixed(1)}, ${Math.round(q.best.km)} km away): the strongest of the region's biggest mapped quakes.`;
   } else if (q.bound) {
-    num.innerHTML = `&lt;${ROMAN[q.bound - 1]}<small>Weak at most</small>`;
-    $('r-quake-line').textContent = `This address lies beyond the USGS ShakeMaps of the region's biggest quakes, so shaking here stayed under ${ROMAN[q.bound - 1]} (${FELT[q.bound - 1].toLowerCase()}).`;
+    // outside every ShakeMap: shaking stayed below the grid's lowest mapped intensity
+    const b = Math.max(2, q.bound);
+    const most = FELT[b - 2];
+    num.innerHTML = b <= 2 ? `I<small>Not felt</small>` : `&lt;${ROMAN[b - 1]}<small>${most} at most</small>`;
+    $('r-quake-line').textContent =
+      b <= 2
+        ? "This address lies beyond the USGS ShakeMaps of the region's biggest quakes: shaking here was too weak to feel."
+        : `This address lies beyond the USGS ShakeMaps of the region's biggest quakes, so shaking here stayed under ${ROMAN[b - 1]} (${most.toLowerCase()} at most).`;
   } else {
     num.innerHTML = `—<small>None mapped</small>`;
     $('r-quake-line').textContent = 'No ShakeMapped quakes within 600 km of this address.';
@@ -428,5 +492,5 @@ $('search').addEventListener('submit', async (e) => {
 cardNoPlace();
 camera.setView({ destination: Cesium.Cartesian3.fromDegrees(PRESETS.toronto.lon, PRESETS.toronto.lat, 3000) });
 startOrbit(PRESETS.toronto.lat, PRESETS.toronto.lon);
-gsap.from(['.intro-top', '#landing > *', '.intro-left footer'], { y: 22, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.15 });
+gsap.from(['.intro-top', '.hero-block > *'], { y: 22, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.15 });
 gsap.from(['.intro .wordmark', '#intro-cta'], { opacity: 0, y: 24, duration: 1.4, ease: 'expo.out', stagger: 0.15, delay: 0.6 });
