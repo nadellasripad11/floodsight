@@ -30,13 +30,9 @@
 
         <!-- LANDING -->
         <div id="landing" class="intro-body">
-          <div class="hero-block">
-          <p class="eyebrow">Vol. 1 · Flood · Tornado · Quake</p>
+          <p class="eyebrow">Flood · Tornado · Quake</p>
           <h1 class="hero">What's coming<br />for your street?</h1>
-          <p class="lede">
-            Type an address. We survey the bare earth under your door, pull the biggest earthquakes USGS has mapped near you, and build a
-            photoreal 3D twin of your street to test floods, tornadoes and quakes.
-          </p>
+          <p class="lede">Type an address. See how high the water must rise to reach your door, how hard real quakes shook it, and a 3D twin of your street.</p>
           <form id="hero-search" class="search big" autocomplete="off">
             <svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
             <input id="hero-q" type="text" placeholder="Type your address" aria-label="Your address" />
@@ -49,153 +45,12 @@
             <button class="chip" data-preset="miami">Miami Beach</button>
             <button class="chip" data-preset="nyc">Lower Manhattan</button>
           </div>
-          <ul class="hero-legend">
-            <li><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg><span>Flood<em>Bare-earth survey</em></span></li>
-            <li><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg><span>Tornado<em>EF scenario</em></span></li>
-            <li><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg><span>Quake<em>USGS ShakeMap</em></span></li>
-          </ul>
-          <a class="scroll-hint" href="#how">↓ Scroll the atlas</a>
+          <div class="facts">
+            <a href="https://agents.floodsmart.gov/sites/default/files/media/document/2025-07/fema-nfip-just-one-inch-of-floodwater-flyer-06-2023.pdf" target="_blank" rel="noopener"><b>$25K</b><span>damage from one inch of floodwater · FEMA</span></a>
+            <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/" target="_blank" rel="noopener"><b>1,200</b><span>U.S. tornadoes in a typical year · NOAA</span></a>
+            <a href="https://www.usgs.gov/news/nearly-half-americans-exposed-potentially-damaging-earthquakes" target="_blank" rel="noopener"><b>143M</b><span>Americans in damaging-quake zones · USGS</span></a>
+          </div>
         </div>
-
-        <section class="atlas-sec" id="how" data-cta="Three steps · one street">
-          <p class="sec-no">01 — How it works</p>
-          <h2 class="sec-h">From an address<br />to a living twin</h2>
-          <ol class="steps3">
-            <li>
-              <b>Type it</b>
-              <span>Any address, neighbourhood or landmark. Google's geocoder, through Cesium ion, pins it on the planet.</span>
-            </li>
-            <li>
-              <b>We survey it</b>
-              <span>The bare-earth height under your door, the lowest water within about a kilometre, and the biggest quakes USGS has mapped within 600 km.</span>
-            </li>
-            <li>
-              <b>Step inside</b>
-              <span>A photoreal 3D twin of your actual street. Raise the water, replay a real quake, or send a tornado through it.</span>
-            </li>
-          </ol>
-        </section>
-
-        <section class="atlas-sec" id="why" data-cta="Most people never check">
-          <p class="sec-no">02 — Why it matters</p>
-          <h2 class="sec-h">Risk you can't picture<br />is risk you ignore</h2>
-          <p class="sec-p">
-            Official flood maps are flat coloured blobs, and earthquake hazard maps speak in percentages. Most people glance at them and move on.
-            FloodSight puts the water at your front door and the shaking on your block, so the risk finally looks real. FEMA says over 40% of
-            flood insurance claims come from outside high-risk flood zones, so "we're not in a flood zone" isn't the end of the story.
-          </p>
-          <div class="stats">
-            <div class="stat">
-              <b>#1</b>
-              <span>Floods are the most common disaster in the U.S.</span>
-              <a href="https://www.ready.gov/floods" target="_blank" rel="noopener">Ready.gov</a>
-            </div>
-            <div class="stat">
-              <b>$25K</b>
-              <span>Roughly the damage one inch of floodwater can do to a home</span>
-              <a href="https://agents.floodsmart.gov/sites/default/files/media/document/2025-07/fema-nfip-just-one-inch-of-floodwater-flyer-06-2023.pdf" target="_blank" rel="noopener">FEMA · NFIP</a>
-            </div>
-            <div class="stat">
-              <b>1,200</b>
-              <span>Tornadoes hit the U.S. in a typical year</span>
-              <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/" target="_blank" rel="noopener">NOAA NSSL</a>
-            </div>
-            <div class="stat">
-              <b>143M</b>
-              <span>Americans live where damaging quake shaking can happen</span>
-              <a href="https://www.usgs.gov/news/nearly-half-americans-exposed-potentially-damaging-earthquakes" target="_blank" rel="noopener">USGS · 2015</a>
-            </div>
-          </div>
-        </section>
-
-        <section class="atlas-sec" id="hazards" data-cta="Flood · Quake · Tornado">
-          <p class="sec-no">03 — Three hazards</p>
-          <h2 class="sec-h">One street,<br />three ways to break it</h2>
-          <div class="hz-rows">
-            <article class="hz-row">
-              <header>
-                <svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>
-                <b>Flood</b><i class="badge">Real terrain</i>
-              </header>
-              <p>Scroll to raise the water over the photoreal city. A gauge tracks the exact level where it reaches your door, metre by metre.</p>
-              <p class="meta">You control · water level · rise speed · clarity</p>
-            </article>
-            <article class="hz-row">
-              <header>
-                <svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>
-                <b>Quake</b><i class="badge live">Live USGS data</i>
-              </header>
-              <p>
-                Pick one of the biggest quakes ever mapped near you. P- and S-wave fronts sweep across your block at real crustal speeds, and the shaking at
-                your address comes from that quake's own USGS ShakeMap.
-              </p>
-              <p class="meta">You control · which quake · fast-forward</p>
-            </article>
-            <article class="hz-row">
-              <header>
-                <svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>
-                <b>Tornado</b><i class="badge">Scenario</i>
-              </header>
-              <p>Set an EF0–EF5 storm, its heading and how close it passes. The funnel crosses the city and paints its damage path onto the buildings.</p>
-              <p class="meta">You control · strength · heading · distance · path width</p>
-            </article>
-          </div>
-        </section>
-
-        <section class="atlas-sec" id="data" data-cta="Real data · real places">
-          <p class="sec-no">04 — Where the numbers come from</p>
-          <h2 class="sec-h">Sources,<br />not guesses</h2>
-          <dl class="sources">
-            <div><dt>3D city</dt><dd>Google Photorealistic 3D Tiles, streamed by Cesium ion</dd></div>
-            <div><dt>Ground &amp; water heights</dt><dd>Cesium World Terrain (bare earth, WGS84)</dd></div>
-            <div><dt>Earthquakes</dt><dd>USGS ANSS Comprehensive Catalog, queried live</dd></div>
-            <div><dt>Shaking at your door</dt><dd>USGS ShakeMap intensity grids (MMI)</dd></div>
-            <div><dt>Tornado winds</dt><dd>NWS Enhanced Fujita (EF) scale</dd></div>
-            <div><dt>Tornado path widths</dt><dd>Northern Tornadoes Project averages (illustrative)</dd></div>
-            <div><dt>Address search</dt><dd>Google geocoder via Cesium ion</dd></div>
-          </dl>
-        </section>
-
-        <section class="atlas-sec" id="limits" data-cta="Honest by design">
-          <p class="sec-no">05 — Honest limits</p>
-          <h2 class="sec-h">What it won't<br />pretend to do</h2>
-          <ul class="limits">
-            <li><b>Not a forecast.</b> It shows what's possible at your address, not what will happen tomorrow.</li>
-            <li><b>Floods are a bathtub model.</b> Water fills to a level. It doesn't simulate flow, drains or flood walls.</li>
-            <li><b>Tornadoes are what-ifs.</b> Wind speeds follow the official EF scale; the path is a scenario you set.</li>
-            <li><b>No quake data? It says so.</b> If your address is outside a quake's ShakeMap, the app tells you instead of inventing a number.</li>
-            <li><b>3D detail varies.</b> Photoreal 3D covers most large cities. Smaller towns can look flatter.</li>
-          </ul>
-        </section>
-
-        <section class="atlas-sec" id="faq" data-cta="Ask the atlas">
-          <p class="sec-no">06 — Questions</p>
-          <h2 class="sec-h">Before you<br />survey</h2>
-          <div class="faq">
-            <details>
-              <summary>Does it work outside the U.S.?</summary>
-              <p>Yes. The 3D city, the terrain and the USGS quake catalog all cover the world; Toronto is one of the built-in examples. USGS maps more small quakes inside the U.S., and the stats above are U.S. figures.</p>
-            </details>
-            <details>
-              <summary>Do you store my address?</summary>
-              <p>No. FloodSight has no accounts and no database. Your search is sent to Cesium ion's geocoder, powered by Google, only to find the place.</p>
-            </details>
-            <details>
-              <summary>Why bare earth instead of the 3D model for heights?</summary>
-              <p>The photoreal mesh includes rooftops and trees and gets bumpy far from the camera. A bare-earth terrain model gives the true ground under your door and flat water surfaces.</p>
-            </details>
-            <details>
-              <summary>Does it replace official flood maps or alerts?</summary>
-              <p>No. Use it to understand your risk, then check your local official flood maps and sign up for emergency alerts.</p>
-            </details>
-          </div>
-        </section>
-
-        <section class="atlas-sec final" data-cta="Survey any street">
-          <h2 class="hero">Check your<br />street first.</h2>
-          <button id="back-to-top" class="tag primary">Survey your street →</button>
-        </section>
-      </div>
 
         <!-- SURVEY REPORT -->
         <div id="report" class="intro-body" hidden>
@@ -271,7 +126,6 @@
           <div class="globe-slot" id="slot-intro"><div id="globe"></div></div>
           <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#noise)" /></svg>
           <p class="wordmark">FloodSight</p>
-          <p id="intro-cta" class="cta small">Survey any street</p>
         </div>
         <div class="grid" aria-hidden="true"><i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i></div>
       </main>
