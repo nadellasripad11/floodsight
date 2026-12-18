@@ -39,17 +39,27 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .nav-item span { padding-bottom: 2px; border-bottom: 1.5px solid transparent; transition: border-color 0.3s var(--ease); }
 .nav-item:hover span, .nav-item.active span { border-color: var(--ink); }
 
-.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
-.legend li { display: flex; align-items: center; gap: 16px; }
-.legend .ico { width: 22px; height: 18px; }
-.legend em { font-style: normal; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sage); margin-left: auto; }
-.legend .hz.active em { color: var(--ink); background: var(--mint); padding: 2px 6px; }
-.legend .hz:not(.active) { color: var(--sage); }
-.sw { width: 22px; flex: none; }
-.sw-water { height: 0; border-top: 2px dashed #3b6f86; }
-.sw-pin { height: 10px; width: 10px; margin: 0 6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--mint), 0 0 0 4px var(--ink); }
+/* hazard tabs: big, map-legend style */
+.hazards { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--ink); }
+.hz { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 10px 9px; text-align: left; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
+.hz + .hz { border-left: 1px solid var(--ink); }
+.hz span { font-family: var(--display); font-weight: 900; font-size: 22px; line-height: 0.9; text-transform: uppercase; }
+.hz em { font-style: normal; font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sage); }
+.hz .ico { width: 20px; height: 18px; }
+.hz:hover { background: rgba(45, 51, 41, 0.07); }
+.hz.active { background: var(--ink); color: var(--mint); }
+.hz.active em { color: rgba(226, 255, 204, 0.6); }
 
-.controls { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--line); }
+.panel { display: flex; flex-direction: column; gap: 9px; }
+.panel-title { margin: 0; }
+.note { min-height: 12px; color: var(--ink); }
+.quake-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.qrow { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: left; transition: background 0.25s var(--ease); }
+.qrow b { grid-row: span 2; font-family: var(--display); font-weight: 900; font-size: 26px; line-height: 1; }
+.qrow .qt { font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qrow .qm { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sage); }
+.qrow:hover { background: rgba(45, 51, 41, 0.07); }
+.qrow.active { background: var(--mint); }
 .ctl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
 .ctl-row output { font-family: var(--display); font-weight: 900; font-size: 22px; letter-spacing: 0.01em; line-height: 1; }
 input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 2px 0 0; }
@@ -68,13 +78,13 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 
 .side-foot { margin-top: auto; padding-top: 10px; }
 .display { font-family: var(--display); font-weight: 900; font-size: 46px; line-height: 0.86; letter-spacing: 0; text-transform: uppercase; margin: 0 0 10px; }
-@media (max-height: 820px) { .display { font-size: 36px; } .legend .key { display: none; } }
+@media (max-height: 860px) { .display { font-size: 34px; } .side { gap: 14px; } }
 
 /* ================= SURVEY SHEET ================= */
 .sheet { position: relative; min-width: 0; padding: var(--my) var(--mx); }
 .frame { position: relative; width: 100%; height: 100%; overflow: hidden; background: #c9cfc9; }
 #globe { position: absolute; inset: 0; }
-#globe canvas { filter: saturate(0.78) contrast(1.06) sepia(0.14) brightness(1.03); }
+#globe canvas { filter: saturate(0.72) contrast(1.08) sepia(0.18) hue-rotate(-6deg) brightness(1.04); }
 .cesium-viewer-bottom { left: 10px !important; bottom: 6px !important; opacity: 0.7; }
 .cesium-widget-credits { font-family: var(--mono) !important; font-size: 9px !important; color: var(--mint) !important; }
 .cesium-credit-logoContainer img { filter: brightness(10); opacity: 0.7; }
@@ -148,3 +158,27 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
   .card-big { font-size: 30px; }
   .cta { font-size: 30px; top: 40%; }
 }
+
+
+/* card gauge (EF / MMI / metres) */
+.gauge:empty { display: none; }
+.gauge { margin-top: 12px; }
+.gauge-bar { display: flex; gap: 3px; }
+.gauge-bar i { flex: 1; height: 7px; background: rgba(226, 255, 204, 0.16); transition: background 0.35s var(--ease); }
+.gauge-bar i.on { background: var(--mint); }
+.gauge-bar i.hot { background: var(--danger); }
+.gauge-bar i.mark { box-shadow: 0 -5px 0 -2px var(--mint); }
+.gauge-scale { display: flex; justify-content: space-between; margin-top: 5px; font-size: 8.5px; letter-spacing: 0.06em; opacity: 0.55; }
+.gauge-scale span.cur { opacity: 1; color: var(--mint); font-weight: 500; }
+.card { width: 270px; }
+
+/* quake HUD + epicentre arrow */
+.quake-hud { position: absolute; top: 20px; left: 50%; z-index: 4; transform: translateX(-50%); display: flex; gap: 2px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.quake-hud span { background: var(--ink); color: var(--mint); padding: 8px 12px; }
+.quake-hud b { font-family: var(--display); font-weight: 900; font-size: 18px; letter-spacing: 0.02em; margin-left: 6px; }
+.quake-hud .live { background: var(--danger); color: var(--ink); }
+.epi { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.epi i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; display: grid; place-items: center; font-style: normal; font-size: 16px; color: var(--ink); background: var(--mint); border-radius: 50%; transform-origin: center; }
+.epi i { rotate: -90deg; }
+.epi span { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mint); text-shadow: 0 1px 8px rgba(20, 25, 18, 0.8); }
+.flash { position: absolute; inset: 0; z-index: 6; background: var(--mint); opacity: 0; pointer-events: none; }

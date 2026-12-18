@@ -41,15 +41,23 @@
         </button>
       </nav>
 
-      <ul class="legend">
-        <li class="hz active" data-hazard="flood"><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>Flood <em>live</em></li>
-        <li class="hz" data-hazard="tornado"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>Tornado <em>soon</em></li>
-        <li class="hz" data-hazard="quake"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>Quake <em>soon</em></li>
-        <li class="key"><span class="sw sw-water"></span>Water line</li>
-        <li class="key"><span class="sw sw-pin"></span>Your address</li>
-      </ul>
+      <div class="hazards" role="tablist" aria-label="Hazard">
+        <button class="hz active" data-hazard="flood" role="tab">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>
+          <span>Flood</span><em>Bathtub model</em>
+        </button>
+        <button class="hz" data-hazard="tornado" role="tab">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>
+          <span>Tornado</span><em>Scenario</em>
+        </button>
+        <button class="hz" data-hazard="quake" role="tab">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>
+          <span>Quake</span><em>USGS live</em>
+        </button>
+      </div>
 
-      <section class="controls">
+      <!-- FLOOD controls -->
+      <section class="panel" data-panel="flood">
         <div class="ctl">
           <div class="ctl-row"><label for="level">Water level</label><output id="level-out">+0.0 m</output></div>
           <input id="level" type="range" min="0" max="12" step="0.1" value="0" />
@@ -64,13 +72,54 @@
         </div>
         <div class="btns">
           <button id="play" class="tag primary">Simulate rise</button>
-          <button id="angle" class="tag">Reset angle</button>
-          <button id="capture" class="tag">Capture</button>
+          <button class="tag btn-angle">Reset angle</button>
+          <button class="tag btn-capture">Capture</button>
+        </div>
+      </section>
+
+      <!-- TORNADO controls -->
+      <section class="panel" data-panel="tornado" hidden>
+        <div class="ctl">
+          <div class="ctl-row"><label for="ef">Strength</label><output id="ef-out">EF3</output></div>
+          <input id="ef" type="range" min="0" max="5" step="1" value="3" />
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="heading">Heading</label><output id="heading-out">NE 45°</output></div>
+          <input id="heading" type="range" min="0" max="355" step="5" value="45" />
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="offset">Passes</label><output id="offset-out">Over you</output></div>
+          <input id="offset" type="range" min="-2000" max="2000" step="50" value="0" />
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="width">Path width</label><output id="width-out">500 m</output></div>
+          <input id="width" type="range" min="50" max="1500" step="25" value="500" />
+        </div>
+        <div class="btns">
+          <button id="run-tornado" class="tag primary">Run tornado</button>
+          <button class="tag btn-angle">Reset angle</button>
+          <button class="tag btn-capture">Capture</button>
+        </div>
+      </section>
+
+      <!-- QUAKE controls -->
+      <section class="panel" data-panel="quake" hidden>
+        <p class="ctl-row panel-title"><span>Strongest nearby · USGS</span></p>
+        <div id="quake-list" class="quake-list"><p class="micro">Choose a place first.</p></div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="rate">Fast-forward</label><output id="rate-out">20×</output></div>
+          <input id="rate" type="range" min="5" max="40" step="5" value="20" />
+        </div>
+        <p id="quake-note" class="micro note"></p>
+        <div class="btns">
+          <button id="run-quake" class="tag primary">Replay quake</button>
+          <button class="tag btn-angle">Reset angle</button>
+          <button class="tag btn-capture">Capture</button>
         </div>
       </section>
 
       <div class="side-foot">
-        <h1 class="display">See the water<br />before it comes</h1>
+        <h1 class="display">See it before<br />it comes</h1>
         <p class="micro">©2026 — FloodSight · built for GenHacks</p>
       </div>
     </aside>
@@ -114,7 +163,12 @@
           <div class="card-top"><span>Your address</span><span id="card-place">—</span></div>
           <p class="card-kicker" id="threshold">No address yet</p>
           <p class="card-big" id="verdict">Choose a place</p>
+          <div id="gauge" class="gauge"></div>
         </article>
+
+        <div id="quake-hud" class="quake-hud" hidden></div>
+        <div id="epi" class="epi" hidden><i>➜</i><span></span></div>
+        <div class="flash" aria-hidden="true"></div>
 
         <!-- terraforming-style loader -->
         <div id="loader" class="loader" hidden>

@@ -12,12 +12,24 @@ echo "VITE_CESIUM_ION_TOKEN=<your Cesium ion token>" > .env.local
 npm run dev
 ```
 
+## Three hazards
+
+- **Flood (bathtub model):** raise the water and see when your door floods.
+- **Tornado (scenario):** set the EF rating, heading, how close it passes and the path width. A funnel crosses the photoreal city and paints its damage path onto the buildings; the card says whether your address takes a direct hit, the edge, or a miss.
+- **Quake (real data):** the strongest ShakeMapped earthquakes within 600 km come live from the USGS catalog. Shaking at your address is read from that event's real USGS ShakeMap. Replaying it sweeps the P-wave and S-wave fronts through the city at typical crustal speeds (6.0 and 3.5 km/s), fast-forwarding far away and dropping to real speed near you.
+
 ## How it works
 
 - **3D city:** Google Photorealistic 3D Tiles streamed through Cesium ion, rendered with CesiumJS.
 - **Heights:** Cesium World Terrain (bare-earth elevation, same WGS84 ellipsoid as the tiles). Ground at your address = terrain under the pin; local water level = 5th percentile of terrain across ~2.6 km.
 - **Water:** a flat animated water sheet lifted to `local water + level`. This is a "bathtub" model: it does not simulate flow, drainage or defences, and it is not an official forecast.
 
+### Limits, stated plainly
+
+- Flood: no flow, drainage or defences; not a forecast.
+- Tornado: a what-if scenario, not a forecast or a historical track. EF gust ranges are the official NWS Enhanced Fujita scale; default path widths per rating are illustrative (Canada's Northern Tornadoes Project reports ~250 m average, ~400 m for EF2+), and the width slider lets you change them.
+- Quake: if the address lies outside an event's ShakeMap, the app says so and reports only that shaking was weaker than the weakest mapped value. Wave speeds are typical values, not the event's own velocity model.
+
 ## Credits and tools
 
-CesiumJS, Cesium ion, Google Photorealistic 3D Tiles, Cesium World Terrain, GSAP, Vite, Big Shoulders Display and DM Mono (Google Fonts). Visual direction inspired by the San Rita studio site and the SHIFT LINK media-façade simulator. Built with help from Claude Code (AI coding assistant).
+CesiumJS, Cesium ion, Google Photorealistic 3D Tiles, Cesium World Terrain, USGS Earthquake Catalog and ShakeMap (earthquake.usgs.gov), NWS Enhanced Fujita scale, GSAP, Vite, Big Shoulders Display and DM Mono (Google Fonts). Visual direction inspired by the San Rita studio site and the SHIFT LINK media-façade simulator. Built with help from Claude Code (AI coding assistant).
