@@ -12,6 +12,12 @@ echo "VITE_CESIUM_ION_TOKEN=<your Cesium ion token>" > .env.local
 npm run dev
 ```
 
+## Flow
+
+1. **Landing:** type an address (or pick Toronto, Miami Beach, Lower Manhattan).
+2. **Survey report:** before any simulation, FloodSight shows real results for that address: how far the local water must rise to reach your door (Cesium World Terrain), the strongest shaking the region's biggest mapped quakes produced there (USGS ShakeMap), and how many M3+ quakes USGS has recorded within 300 km since 1900.
+3. **3D simulation:** jump straight into flood, quake or tornado mode from the report.
+
 ## Three hazards
 
 - **Flood (bathtub model):** raise the water and see when your door floods.

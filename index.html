@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FloodSight — see the water before it comes</title>
+    <title>FloodSight — what's coming for your street?</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,9 +15,131 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <!-- shared film-grain filter (kept out of any display:none subtree) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
+    </svg>
+
+    <!-- ============ LANDING + SURVEY REPORT ============ -->
+    <section id="intro" class="intro">
+      <div class="intro-left">
+        <header class="intro-top">
+          <button id="to-landing" class="kicker brand-btn">The FloodSight Atlas</button>
+          <span class="micro">A hazard survey for any street</span>
+        </header>
+
+        <!-- LANDING -->
+        <div id="landing" class="intro-body">
+          <p class="eyebrow">Vol. 1 · Flood · Tornado · Quake</p>
+          <h1 class="hero">What's coming<br />for your street?</h1>
+          <p class="lede">
+            Type an address. We survey the bare earth under your door, pull the biggest earthquakes USGS has mapped near you, and build a
+            photoreal 3D twin of your street to test floods, tornadoes and quakes.
+          </p>
+          <form id="hero-search" class="search big" autocomplete="off">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
+            <input id="hero-q" type="text" placeholder="Type your address" aria-label="Your address" />
+            <button type="submit">Survey →</button>
+          </form>
+          <p id="hero-status" class="micro status-line"></p>
+          <div class="chips">
+            <span class="micro">or try</span>
+            <button class="chip" data-preset="toronto">Toronto</button>
+            <button class="chip" data-preset="miami">Miami Beach</button>
+            <button class="chip" data-preset="nyc">Lower Manhattan</button>
+          </div>
+          <ul class="hero-legend">
+            <li><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg><span>Flood<em>Bare-earth survey</em></span></li>
+            <li><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg><span>Tornado<em>EF scenario</em></span></li>
+            <li><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg><span>Quake<em>USGS ShakeMap</em></span></li>
+          </ul>
+        </div>
+
+        <!-- SURVEY REPORT -->
+        <div id="report" class="intro-body" hidden>
+          <p class="eyebrow" id="r-meta">Survey report</p>
+          <h1 class="hero place" id="r-place">—</h1>
+
+          <div id="r-loader" class="r-loader">
+            <ol id="r-steps">
+              <li>Address located</li>
+              <li>Bare earth surveyed</li>
+              <li>Local water found</li>
+              <li>USGS catalog searched</li>
+              <li>ShakeMaps read</li>
+            </ol>
+            <span id="r-pct" class="r-pct">0</span>
+          </div>
+
+          <div id="r-results" class="results" hidden>
+            <article class="rcard">
+              <p class="rc-num" id="r-flood-num">—</p>
+              <div class="rc-body">
+                <p class="rc-h"><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>Flood</p>
+                <p class="rc-line" id="r-flood-line"></p>
+                <p class="rc-src">Bare earth under the pin vs. lowest water nearby · Cesium World Terrain</p>
+              </div>
+              <button class="rc-go" data-go="flood">Simulate →</button>
+            </article>
+            <article class="rcard">
+              <p class="rc-num" id="r-quake-num">—</p>
+              <div class="rc-body">
+                <p class="rc-h"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>Quake</p>
+                <p class="rc-line" id="r-quake-line"></p>
+                <p class="rc-src" id="r-quake-src">USGS earthquake catalog + ShakeMap</p>
+              </div>
+              <button class="rc-go" data-go="quake">Replay →</button>
+            </article>
+            <article class="rcard">
+              <p class="rc-num">EF?<small>What-if scenario</small></p>
+              <div class="rc-body">
+                <p class="rc-h"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>Tornado</p>
+                <p class="rc-line">No live tornado-record check yet. Send an EF0–EF5 storm across your street and see if your door is in the path.</p>
+                <p class="rc-src">Scenario · NWS Enhanced Fujita scale</p>
+              </div>
+              <button class="rc-go" data-go="tornado">Run it →</button>
+            </article>
+          </div>
+
+          <div id="r-actions" class="r-actions" hidden>
+            <button id="enter-sim" class="tag primary">Enter the 3D simulation →</button>
+            <button id="new-address" class="tag">New address</button>
+          </div>
+        </div>
+
+        <footer class="micro">©2026 — FloodSight · built for GenHacks</footer>
+      </div>
+
+      <main class="sheet">
+        <div class="m-top">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M4.2 7l2.6 1.5M19.8 7l-2.6 1.5M3 15h18M6 15a6 6 0 0 1 12 0" /></svg>
+          <span class="js-clock">00:00:00 UTC</span>
+          <span>EST. 2026</span>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l3 10-3 10-3-10z" /><path d="M2 12h4M18 12h4" /></svg>
+        </div>
+        <div class="m-left">Hazard &amp; elevation surveyors</div>
+        <div class="m-right">Photoreal twin · hand-tuned</div>
+        <div class="m-bottom">
+          <span>Plate 01<br />survey sheet</span>
+          <span>Real elevation<br />open data</span>
+          <span>Republic of<br />rising waters</span>
+          <span class="js-coords">43.64°N | 79.38°W</span>
+        </div>
+        <div class="frame">
+          <div class="globe-slot" id="slot-intro"><div id="globe"></div></div>
+          <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#noise)" /></svg>
+          <p class="wordmark">FloodSight</p>
+          <p id="intro-cta" class="cta small">Survey any street</p>
+        </div>
+        <div class="grid" aria-hidden="true"><i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i></div>
+      </main>
+    </section>
+
+    <!-- ============ SIMULATOR ============ -->
+    <div id="sim" class="sim" hidden>
     <!-- ============ ATLAS SIDEBAR ============ -->
     <aside class="side">
-      <h2 class="kicker">The FloodSight Atlas</h2>
+      <button id="to-report" class="kicker brand-btn">← Survey report</button>
 
       <form id="search" class="search" autocomplete="off">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
@@ -129,7 +251,7 @@
       <!-- margin notes -->
       <div class="m-top">
         <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M4.2 7l2.6 1.5M19.8 7l-2.6 1.5M3 15h18M6 15a6 6 0 0 1 12 0" /></svg>
-        <span id="clock">00:00:00 UTC</span>
+        <span id="clock" class="js-clock">00:00:00 UTC</span>
         <span>EST. 2026</span>
         <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l3 10-3 10-3-10z" /><path d="M2 12h4M18 12h4" /></svg>
       </div>
@@ -139,15 +261,12 @@
         <span class="scale"><i id="scale-bar"></i><b id="scale-txt">— m</b></span>
         <span>Real elevation<br />open data</span>
         <span>Republic of<br />rising waters</span>
-        <span id="coords">43.64°N | 79.38°W</span>
+        <span id="coords" class="js-coords">43.64°N | 79.38°W</span>
       </div>
 
       <div class="frame">
-        <div id="globe"></div>
-        <svg class="grain" aria-hidden="true">
-          <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
-          <rect width="100%" height="100%" filter="url(#noise)" />
-        </svg>
+        <div class="globe-slot" id="slot-sim"></div>
+        <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#noise)" /></svg>
 
         <p class="wordmark">FloodSight</p>
         <p id="cta" class="cta">Pick a place to enter</p>
@@ -186,6 +305,7 @@
       <!-- crosshair grid lines over the sheet -->
       <div class="grid" aria-hidden="true"><i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i></div>
     </main>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

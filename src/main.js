@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { Cesium, viewer, scene, camera, tileset, $, sleep, place, cardNoPlace } from './core.js';
 import { flood } from './flood.js';
 import { tornado } from './tornado.js';
-import { quake } from './quake.js';
+import { quake, quakeSummary, ROMAN, FELT } from './quake.js';
 
 const PRESETS = {
   toronto: { name: 'Toronto Waterfront', lat: 43.6406, lon: -79.3763 },
@@ -12,6 +12,7 @@ const PRESETS = {
 const HAZARDS = { flood, tornado, quake };
 let hazard = flood;
 let busy = false;
+let screen = 'intro'; // 'intro' (landing / report) or 'sim'
 
 viewer.clock.shouldAnimate = true; // particles and animated materials need a running clock
 const ssc = scene.screenSpaceCameraController;
@@ -23,6 +24,13 @@ function setWheelZoom(on) {
 setWheelZoom(false);
 
 const geocoder = new Cesium.IonGeocoderService({ scene, geocodeProviderType: Cesium.IonGeocodeProviderType.GOOGLE });
+async function geocode(q) {
+  const results = await geocoder.geocode(q);
+  if (!results.length) throw new Error('no results');
+  const d = results[0].destination;
+  const c = d instanceof Cesium.Rectangle ? Cesium.Rectangle.center(d) : Cesium.Cartographic.fromCartesian(d);
+  return { name: results[0].displayName.split(',')[0], lat: Cesium.Math.toDegrees(c.latitude), lon: Cesium.Math.toDegrees(c.longitude) };
+}
 
 // Bare-earth heights from Cesium World Terrain (same WGS84 ellipsoid as the photoreal tiles)
 const terrainReady = Cesium.createWorldTerrainAsync();
@@ -35,13 +43,215 @@ async function terrainHeights(lat, lon, radiusDeg, n) {
   return res.map((c) => c.height).filter(Number.isFinite).sort((a, b) => a - b);
 }
 const quantile = (s, q) => (s.length ? s[Math.floor(q * (s.length - 1))] : null);
+const fmtCoord = (lat, lon) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} | ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
 
-// ---------- hazard switching ----------
-function setCta(text, show = true) {
+/**
+ * Survey a place: bare-earth ground under the pin, local water level, and the real
+ * USGS quake history. Leaves `place` ready for every hazard mode. step(i) reports progress.
+ */
+async function survey(name, lat, lon, step = () => {}) {
+  Object.assign(place, { ready: false, name, lat, lon, center: Cesium.Cartesian3.fromDegrees(lon, lat, 0), groundH: null, refH: null, enu: null });
+  document.querySelectorAll('.js-coords').forEach((el) => (el.textContent = fmtCoord(lat, lon)));
+  $('card-place').textContent = name;
+  step(0);
+  const ground = terrainHeights(lat, lon, 0.00008, 3);
+  const local = terrainHeights(lat, lon, 0.012, 13);
+  const quakeP = quakeSummary(() => step(3)).catch((e) => (console.error(e), null));
+  place.groundH = quantile(await ground, 0.5); // bare earth under the pin
+  step(1);
+  place.refH = quantile(await local, 0.05); // local water: 5th percentile across ~2.6 km
+  step(2);
+  if (place.groundH == null || place.refH == null) throw new Error('no heights here');
+  place.enu = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lon, lat, place.groundH));
+  place.ready = true;
+  Object.values(HAZARDS).forEach((h) => h.onPlace());
+  const q = await quakeP;
+  step(4);
+  return { floodsAt: Math.max(0, place.groundH - place.refH), quake: q };
+}
+
+// ---------- camera: slow orbit (intro) and fly-in ----------
+let orbit = null;
+function startOrbit(lat, lon, h = 0, range = 3200, pitch = -32) {
+  stopOrbit();
+  const target = Cesium.Cartesian3.fromDegrees(lon, lat, h);
+  let heading = camera.heading;
+  orbit = () => {
+    heading += 0.0007;
+    camera.lookAt(target, new Cesium.HeadingPitchRange(heading, Cesium.Math.toRadians(pitch), range));
+  };
+  scene.preRender.addEventListener(orbit);
+}
+function stopOrbit() {
+  if (orbit) scene.preRender.removeEventListener(orbit);
+  orbit = null;
+  camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+}
+function flyTo(lat, lon, range = 1250, duration = 3.2) {
+  return new Promise((resolve) =>
+    camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(lon, lat, 0), 60), {
+      offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(28), Cesium.Math.toRadians(-30), range),
+      duration,
+      maximumHeight: 6000,
+      easingFunction: Cesium.EasingFunction.QUINTIC_IN_OUT,
+      complete: resolve,
+      cancel: resolve,
+    }),
+  );
+}
+
+// ---------- screens ----------
+function showScreen(name) {
+  if (name === screen) return;
+  screen = name;
+  if (name === 'sim') {
+    stopOrbit();
+    $('slot-sim').appendChild($('globe'));
+    $('sim').hidden = false;
+    gsap.to('#intro', { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut', onComplete: () => ($('intro').hidden = true) });
+    gsap.from(['.side > *', '.card', '.zoom'], { y: 18, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.04, delay: 0.5 });
+  } else {
+    $('slot-intro').appendChild($('globe'));
+    $('intro').hidden = false;
+    gsap.fromTo('#intro', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.1, ease: 'expo.inOut', onComplete: () => ($('sim').hidden = true) });
+    hazard.deactivate();
+    if (place.ready) startOrbit(place.lat, place.lon, place.groundH, 1700, -30);
+  }
+}
+function showIntroPanel(id) {
+  const other = id === 'landing' ? 'report' : 'landing';
+  $(other).hidden = true;
+  $(id).hidden = false;
+  gsap.fromTo(`#${id} > *`, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.06 });
+}
+
+// ---------- survey report ----------
+const rSteps = [...document.querySelectorAll('#r-steps li')];
+const rPct = { v: 0 };
+function rStep(i) {
+  rSteps[i]?.classList.add('done');
+  const done = rSteps.filter((li) => li.classList.contains('done')).length;
+  gsap.to(rPct, { v: (done / rSteps.length) * 100, duration: 0.6, ease: 'expo.out', onUpdate: () => ($('r-pct').textContent = Math.round(rPct.v)) });
+}
+
+function fillReport(res) {
+  // flood
+  const f = res.floodsAt;
+  $('r-flood-num').innerHTML = `+${f.toFixed(1)} m<small>to reach your door</small>`;
+  $('r-flood-num').classList.toggle('hot', f < 1.5);
+  $('r-flood-line').textContent =
+    f < 1.5
+      ? `Your door sits only ${f.toFixed(1)} m above the lowest water nearby. A storm surge or a spring flood could reach it.`
+      : `The local water would have to rise ${f.toFixed(1)} m before it reaches your door.`;
+  // quake
+  const q = res.quake;
+  const num = $('r-quake-num');
+  num.classList.remove('hot');
+  if (!q) {
+    num.innerHTML = `—<small>USGS offline</small>`;
+    $('r-quake-line').textContent = "Couldn't reach the USGS catalog. Try again in the simulator.";
+  } else if (q.best) {
+    const m = Math.max(1, Math.min(10, Math.round(q.best.mmi.value)));
+    num.innerHTML = `${ROMAN[m - 1]}<small>${FELT[m - 1]} shaking</small>`;
+    num.classList.toggle('hot', m >= 6);
+    const t = q.best.title;
+    const named = /^\d+ km /.test(t) ? `${q.best.year} quake near ${t.replace(/^\d+ km [NSEW]+ of /, '')}` : t.replace(/ Earthquake$/i, ' quake');
+    $('r-quake-line').textContent = `${FELT[m - 1]} shaking reached this address in the ${named} (M${q.best.mag.toFixed(1)}, ${Math.round(q.best.km)} km away): the strongest of the region's biggest mapped quakes.`;
+  } else if (q.bound) {
+    num.innerHTML = `&lt;${ROMAN[q.bound - 1]}<small>Weak at most</small>`;
+    $('r-quake-line').textContent = `This address lies beyond the USGS ShakeMaps of the region's biggest quakes, so shaking here stayed under ${ROMAN[q.bound - 1]} (${FELT[q.bound - 1].toLowerCase()}).`;
+  } else {
+    num.innerHTML = `—<small>None mapped</small>`;
+    $('r-quake-line').textContent = 'No ShakeMapped quakes within 600 km of this address.';
+  }
+  $('r-quake-src').textContent = q?.count != null ? `USGS · ${q.count.toLocaleString()} quakes of M3+ within 300 km since 1900` : 'USGS earthquake catalog + ShakeMap';
+}
+
+async function runSurvey(name, lat, lon) {
+  if (busy) return;
+  busy = true;
+  $('hero-status').textContent = '';
+  $('r-place').textContent = name;
+  $('r-meta').textContent = `Survey report · ${new Date().toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' })} · ${fmtCoord(lat, lon)}`;
+  rSteps.forEach((li) => li.classList.remove('done'));
+  rPct.v = 0;
+  $('r-pct').textContent = '0';
+  $('r-loader').hidden = false;
+  $('r-results').hidden = true;
+  $('r-actions').hidden = true;
+  showIntroPanel('report');
+  gsap.to('#intro-cta', { opacity: 0, duration: 0.4 });
+  stopOrbit();
+  const flight = flyTo(lat, lon, 1700, 3.4);
+  try {
+    const res = await survey(name, lat, lon, rStep);
+    await flight;
+    startOrbit(lat, lon, place.groundH, 1700, -30);
+    fillReport(res);
+    await sleep(350);
+    gsap.to('#r-loader', { opacity: 0, height: 0, paddingTop: 0, duration: 0.5, ease: 'expo.inOut', onComplete: () => ($('r-loader').hidden = true, gsap.set('#r-loader', { clearProps: 'all' })) });
+    $('r-results').hidden = false;
+    $('r-actions').hidden = false;
+    gsap.fromTo('.rcard', { x: -30, opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { x: 0, opacity: 1, clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'expo.out', stagger: 0.12, delay: 0.2 });
+    gsap.fromTo('#r-actions', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'expo.out', delay: 0.6 });
+  } catch (e) {
+    console.error(e);
+    showIntroPanel('landing');
+    $('hero-status').textContent = 'No elevation survey here yet. Try another address or a city.';
+  } finally {
+    busy = false;
+  }
+}
+
+function enterSim(id = hazard.id) {
+  if (!place.ready) return;
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+  showScreen('sim');
+  if (id !== hazard.id) switchHazard(id);
+  else {
+    hazard.activate();
+    hazard.view(2.2);
+    setCta(hazard.cta);
+  }
+}
+
+$('hero-search').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('hero-q').value.trim();
+  if (!q || busy) return;
+  $('hero-status').textContent = 'Finding it…';
+  try {
+    const g = await geocode(q);
+    runSurvey(g.name, g.lat, g.lon);
+  } catch (err) {
+    console.error(err);
+    $('hero-status').textContent = "Couldn't find that. Try a fuller address or a city.";
+  }
+});
+document.querySelectorAll('.chip').forEach((b) =>
+  b.addEventListener('click', () => {
+    const p = PRESETS[b.dataset.preset];
+    runSurvey(p.name, p.lat, p.lon);
+  }),
+);
+$('enter-sim').addEventListener('click', () => enterSim());
+document.querySelectorAll('.rc-go').forEach((b) => b.addEventListener('click', () => enterSim(b.dataset.go)));
+$('new-address').addEventListener('click', () => {
+  showIntroPanel('landing');
+  $('hero-q').focus();
+});
+$('to-landing').addEventListener('click', () => !busy && showIntroPanel('landing'));
+$('to-report').addEventListener('click', () => {
+  showScreen('intro');
+  showIntroPanel(place.ready ? 'report' : 'landing');
+});
+
+// ---------- hazard switching (simulator) ----------
+function setCta(text) {
   const cta = $('cta');
   cta.textContent = text;
   gsap.killTweensOf(cta);
-  gsap.fromTo(cta, { opacity: 0, y: 16 }, { opacity: show ? 1 : 0, y: 0, duration: 0.9, ease: 'expo.out' });
+  gsap.fromTo(cta, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', delay: 0.4 });
 }
 function switchHazard(id) {
   if (HAZARDS[id] === hazard) return;
@@ -64,12 +274,12 @@ function switchHazard(id) {
 }
 document.querySelectorAll('.hz').forEach((b) => b.addEventListener('click', () => switchHazard(b.dataset.hazard)));
 
-// scroll over the map: hazard-specific (flood raises the water)
+// scroll over the map: hazard-specific (flood raises the water); ignored on the intro
 let ctaGone = false;
 $('globe').addEventListener(
   'wheel',
   (e) => {
-    if (!hazard.wheel) return;
+    if (screen !== 'sim' || !hazard.wheel) return;
     e.preventDefault();
     if (hazard.wheel(e.deltaY) && !ctaGone) {
       ctaGone = true;
@@ -78,9 +288,8 @@ $('globe').addEventListener(
   },
   { passive: false },
 );
-
 // the big action buttons (simulate / run / replay) clear the call-to-action
-document.querySelectorAll('.tag.primary').forEach((b) =>
+document.querySelectorAll('.panel .tag.primary').forEach((b) =>
   b.addEventListener('click', () => {
     ctaGone = true;
     gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' });
@@ -108,38 +317,23 @@ document.querySelectorAll('.btn-capture').forEach((b) =>
   }),
 );
 
-// ---------- orbit (opening state) ----------
-let orbit = null;
-function startOrbit(lat, lon) {
-  const target = Cesium.Cartesian3.fromDegrees(lon, lat, 0);
-  let heading = Cesium.Math.toRadians(20);
-  orbit = () => {
-    heading += 0.0007;
-    camera.lookAt(target, new Cesium.HeadingPitchRange(heading, Cesium.Math.toRadians(-32), 3200));
-  };
-  scene.preRender.addEventListener(orbit);
-}
-function stopOrbit() {
-  if (orbit) scene.preRender.removeEventListener(orbit);
-  orbit = null;
-  camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
-}
-
 // ---------- live margin notes ----------
 const toWindow = (Cesium.SceneTransforms.worldToWindowCoordinates || Cesium.SceneTransforms.wgs84ToWindowCoordinates).bind(Cesium.SceneTransforms);
-const fmtCoord = (lat, lon) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} | ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
-setInterval(() => ($('clock').textContent = `${new Date().toISOString().slice(11, 19)} UTC`), 1000);
+setInterval(() => {
+  const t = `${new Date().toISOString().slice(11, 19)} UTC`;
+  document.querySelectorAll('.js-clock').forEach((el) => (el.textContent = t));
+}, 1000);
 
 let lastScale = 0;
 scene.postRender.addEventListener(() => {
   const m = $('marker');
-  if (place.ready) {
+  if (place.ready && screen === 'sim') {
     const p = toWindow(scene, Cesium.Cartesian3.fromDegrees(place.lon, place.lat, place.groundH + 2));
     m.hidden = !p;
     if (p) m.style.transform = `translate(${p.x}px, ${p.y}px)`;
   }
   const now = performance.now();
-  if (now - lastScale < 250) return;
+  if (now - lastScale < 250 || screen !== 'sim') return;
   lastScale = now;
   const target = place.center || Cesium.Cartesian3.fromDegrees(PRESETS.toronto.lon, PRESETS.toronto.lat, 0);
   const mpp = camera.getPixelSize(new Cesium.BoundingSphere(target, 1), scene.drawingBufferWidth, scene.drawingBufferHeight) * (scene.drawingBufferWidth / viewer.canvas.clientWidth);
@@ -156,7 +350,7 @@ async function waitTiles(maxMs) {
   while (tilesBusy && performance.now() - t0 < maxMs) await sleep(150);
 }
 
-// ---------- loader ----------
+// ---------- in-simulator place change (sidebar search / presets) ----------
 const steps = [...document.querySelectorAll('#steps li')];
 const pct = { v: 0 };
 function loaderStep(i) {
@@ -174,52 +368,32 @@ function hideLoader() {
   gsap.to('#loader', { clipPath: 'inset(100% 0 0 0)', duration: 0.9, ease: 'expo.inOut', onComplete: () => ($('loader').hidden = true) });
 }
 
-// ---------- go to a place ----------
 async function goTo(name, lat, lon, presetKey) {
   if (busy) return;
   busy = true;
   $('search-status').textContent = '';
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.preset === presetKey));
   stopOrbit();
-  Object.assign(place, { ready: false, name, lat, lon, center: Cesium.Cartesian3.fromDegrees(lon, lat, 0), groundH: null, refH: null, enu: null });
+  hazard.deactivate();
   $('marker').hidden = true;
-  $('card-place').textContent = name;
-  $('coords').textContent = fmtCoord(lat, lon);
   cardNoPlace();
   $('threshold').textContent = 'Surveying…';
   $('verdict').textContent = '—';
   gsap.to('#cta', { opacity: 0, duration: 0.4 });
-
   showLoader();
-  camera.flyToBoundingSphere(new Cesium.BoundingSphere(place.center, 60), {
-    offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(28), Cesium.Math.toRadians(-30), 1250),
-    duration: 3.2,
-    maximumHeight: 6000,
-    easingFunction: Cesium.EasingFunction.QUINTIC_IN_OUT,
-  });
+  const flight = flyTo(lat, lon, 1250, 3.2);
   try {
-    const ground = terrainHeights(lat, lon, 0.00008, 3);
-    const local = terrainHeights(lat, lon, 0.012, 13);
-    await sleep(3300);
-    await waitTiles(6000);
-    loaderStep(0);
-    place.groundH = quantile(await ground, 0.5); // bare earth under the pin
-    loaderStep(1);
-    place.refH = quantile(await local, 0.05); // local water: 5th percentile across ~2.6 km
-    loaderStep(2);
-    if (place.groundH == null || place.refH == null) throw new Error('no heights here');
-    place.enu = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lon, lat, place.groundH));
-    place.ready = true;
-    Object.values(HAZARDS).forEach((h) => h.onPlace());
-    loaderStep(3);
+    const stepMap = [0, 1, 2, 3, 4];
+    const res = await survey(name, lat, lon, (i) => loaderStep(stepMap[i]));
+    await flight;
+    await waitTiles(4000);
+    fillReport(res); // keep the survey report in sync for "← Survey report"
+    $('r-place').textContent = name;
     hazard.activate();
-    await sleep(350);
-    loaderStep(4);
-    await sleep(500);
     hideLoader();
     ctaGone = false;
     if (hazard !== flood) hazard.view(1.8);
-    setTimeout(() => setCta(hazard.cta), 500);
+    setCta(hazard.cta);
   } catch (e) {
     console.error(e);
     hideLoader();
@@ -236,27 +410,23 @@ document.querySelectorAll('.nav-item').forEach((b) =>
     goTo(p.name, p.lat, p.lon, b.dataset.preset);
   }),
 );
-
 $('search').addEventListener('submit', async (e) => {
   e.preventDefault();
   const q = $('q').value.trim();
   if (!q) return;
   $('search-status').textContent = 'Finding it…';
   try {
-    const results = await geocoder.geocode(q);
-    if (!results.length) throw new Error('no results');
-    const d = results[0].destination;
-    const carto = d instanceof Cesium.Rectangle ? Cesium.Rectangle.center(d) : Cesium.Cartographic.fromCartesian(d);
-    goTo(results[0].displayName.split(',')[0], Cesium.Math.toDegrees(carto.latitude), Cesium.Math.toDegrees(carto.longitude));
+    const g = await geocode(q);
+    goTo(g.name, g.lat, g.lon);
   } catch (err) {
     console.error(err);
-    $('search-status').textContent = "Couldn't find that — try a city or a preset.";
+    $('search-status').textContent = "Couldn't find that. Try a city or a preset.";
   }
 });
 
-// opening state
+// ---------- opening state: the landing page over a slow Toronto orbit ----------
 cardNoPlace();
-flood.activate();
+camera.setView({ destination: Cesium.Cartesian3.fromDegrees(PRESETS.toronto.lon, PRESETS.toronto.lat, 3000) });
 startOrbit(PRESETS.toronto.lat, PRESETS.toronto.lon);
-gsap.from(['.kicker', '.search', '.nav-item', '.hz', '.panel:not([hidden])', '.side-foot'], { y: 18, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05, delay: 0.2 });
-gsap.from(['.wordmark', '.cta'], { opacity: 0, y: 24, duration: 1.4, ease: 'expo.out', stagger: 0.15, delay: 0.6 });
+gsap.from(['.intro-top', '#landing > *', '.intro-left footer'], { y: 22, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.15 });
+gsap.from(['.intro .wordmark', '#intro-cta'], { opacity: 0, y: 24, duration: 1.4, ease: 'expo.out', stagger: 0.15, delay: 0.6 });

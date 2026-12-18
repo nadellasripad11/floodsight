@@ -5,21 +5,26 @@ import { Cesium, viewer, $, place, setFill, setCard, enuPoint, dirOf, haversineK
 
 const VP = 6.0; // km/s, typical crustal P-wave speed
 const VS = 3.5; // km/s, typical crustal S-wave speed
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 // USGS "perceived shaking" words for MMI I–X
-const FELT = ['Not felt', 'Weak', 'Weak', 'Light', 'Moderate', 'Strong', 'Very strong', 'Severe', 'Violent', 'Extreme'];
+export const FELT = ['Not felt', 'Weak', 'Weak', 'Light', 'Moderate', 'Strong', 'Very strong', 'Severe', 'Violent', 'Extreme'];
 
 const rateEl = $('rate');
 const S = { active: false, events: [], sel: null, playing: false, t: 0, last: 0, pDone: false, sDone: false, loadedFor: null };
 
 // ---------- USGS data ----------
-async function fetchEvents() {
+let loadP = null;
+function fetchEvents() {
   const key = `${place.lat},${place.lon}`;
-  if (S.loadedFor === key) return;
+  if (S.loadedFor === key && loadP) return loadP;
   S.loadedFor = key;
   S.events = [];
   S.sel = null;
   renderList('Searching the USGS catalog…');
+  loadP = loadEvents();
+  return loadP;
+}
+async function loadEvents() {
   try {
     const u = new URL('https://earthquake.usgs.gov/fdsnws/event/1/query');
     Object.entries({ format: 'geojson', starttime: '1900-01-01', latitude: place.lat, longitude: place.lon, maxradiuskm: 600, minmagnitude: 4, orderby: 'magnitude', limit: 40, eventtype: 'earthquake' }).forEach(([k, v]) =>
@@ -50,8 +55,44 @@ async function fetchEvents() {
   } catch (e) {
     console.error(e);
     S.loadedFor = null;
+    loadP = null;
     renderList("Couldn't reach USGS — try again.");
+    throw e;
   }
+}
+
+/**
+ * For the survey report: the region's biggest ShakeMapped quakes, the strongest real
+ * shaking any of them produced at this address, and a count of M3+ quakes nearby.
+ */
+export async function quakeSummary(onCatalog) {
+  const cu = new URL('https://earthquake.usgs.gov/fdsnws/event/1/count');
+  Object.entries({ format: 'geojson', starttime: '1900-01-01', latitude: place.lat, longitude: place.lon, maxradiuskm: 300, minmagnitude: 3, eventtype: 'earthquake' }).forEach(([k, v]) =>
+    cu.searchParams.set(k, v),
+  );
+  const countP = fetch(cu)
+    .then((r) => r.json())
+    .then((j) => j.count)
+    .catch(() => null);
+  await fetchEvents();
+  onCatalog?.();
+  await Promise.all(
+    S.events.map(async (e) => {
+      if (e.mmi == null) {
+        try {
+          e.mmi = await shakeMapMMI(e);
+        } catch {
+          e.mmi = null;
+        }
+      }
+    }),
+  );
+  const inside = S.events.filter((e) => e.mmi && !e.mmi.outside).sort((a, b) => b.mmi.value - a.mmi.value);
+  const best = inside[0] || null;
+  const floors = S.events.filter((e) => e.mmi?.outside).map((e) => e.mmi.floor);
+  if (best) select(S.events.indexOf(best)); // the sim opens on the quake that shook here hardest
+  render();
+  return { count: await countP, events: S.events, best, bound: floors.length ? Math.min(...floors) : null };
 }
 
 /** MMI at the address from the event's USGS ShakeMap low-res coverage grid. */
@@ -308,12 +349,11 @@ export const quake = {
   captureName: () => `quake-${S.sel ? S.sel.id : 'none'}`,
   onPlace() {
     stop();
-    S.loadedFor = null;
-    if (S.active) fetchEvents();
+    if (S.active) fetchEvents().catch(() => {});
   },
   activate() {
     S.active = true;
-    if (place.ready) fetchEvents();
+    if (place.ready) fetchEvents().catch(() => {});
     render();
   },
   deactivate() {
