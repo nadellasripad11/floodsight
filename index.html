@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FloodSight — see the water before it comes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" />
+    <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- ============ ATLAS SIDEBAR ============ -->
+    <aside class="side">
+      <h2 class="kicker">The FloodSight Atlas</h2>
+
+      <form id="search" class="search" autocomplete="off">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
+        <input id="q" type="text" placeholder="Type an address" aria-label="Address" />
+        <button type="submit" aria-label="Go">↵</button>
+      </form>
+      <p id="search-status" class="micro"></p>
+
+      <nav class="nav" aria-label="Places">
+        <button class="nav-item" data-preset="toronto">
+          <svg class="ico solid" viewBox="0 0 24 24"><path d="M11 2h2v5l2 1v14H9V8l2-1z" /><circle cx="12" cy="9" r="2.2" fill="var(--paper)" /></svg>
+          <span>Toronto</span>
+        </button>
+        <button class="nav-item" data-preset="miami">
+          <svg class="ico solid" viewBox="0 0 24 24"><path d="M12 22V10M12 10c-3-4-7-3-9-1 3 0 6 1 9 1zm0 0c3-4 7-3 9-1-3 0-6 1-9 1zm0 0c-1-4-4-6-7-6 2 2 5 4 7 6zm0 0c1-4 4-6 7-6-2 2-5 4-7 6z" /></svg>
+          <span>Miami Beach</span>
+        </button>
+        <button class="nav-item" data-preset="nyc">
+          <svg class="ico solid" viewBox="0 0 24 24"><path d="M4 22V9h4v13zM10 22V3h4v19zM16 22v-9h4v9z" /></svg>
+          <span>Lower Manhattan</span>
+        </button>
+      </nav>
+
+      <ul class="legend">
+        <li class="hz active" data-hazard="flood"><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>Flood <em>live</em></li>
+        <li class="hz" data-hazard="tornado"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>Tornado <em>soon</em></li>
+        <li class="hz" data-hazard="quake"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>Quake <em>soon</em></li>
+        <li class="key"><span class="sw sw-water"></span>Water line</li>
+        <li class="key"><span class="sw sw-pin"></span>Your address</li>
+      </ul>
+
+      <section class="controls">
+        <div class="ctl">
+          <div class="ctl-row"><label for="level">Water level</label><output id="level-out">+0.0 m</output></div>
+          <input id="level" type="range" min="0" max="12" step="0.1" value="0" />
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="speed">Rise speed</label><output id="speed-out">1×</output></div>
+          <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1" />
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="clarity">Clarity</label><output id="clarity-out">30%</output></div>
+          <input id="clarity" type="range" min="0" max="80" step="1" value="30" />
+        </div>
+        <div class="btns">
+          <button id="play" class="tag primary">Simulate rise</button>
+          <button id="angle" class="tag">Reset angle</button>
+          <button id="capture" class="tag">Capture</button>
+        </div>
+      </section>
+
+      <div class="side-foot">
+        <h1 class="display">See the water<br />before it comes</h1>
+        <p class="micro">©2026 — FloodSight · built for GenHacks</p>
+      </div>
+    </aside>
+
+    <!-- ============ SURVEY SHEET (MAP) ============ -->
+    <main class="sheet">
+      <!-- margin notes -->
+      <div class="m-top">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M4.2 7l2.6 1.5M19.8 7l-2.6 1.5M3 15h18M6 15a6 6 0 0 1 12 0" /></svg>
+        <span id="clock">00:00:00 UTC</span>
+        <span>EST. 2026</span>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l3 10-3 10-3-10z" /><path d="M2 12h4M18 12h4" /></svg>
+      </div>
+      <div class="m-left">Hazard &amp; elevation surveyors</div>
+      <div class="m-right">Photoreal twin · hand-tuned</div>
+      <div class="m-bottom">
+        <span class="scale"><i id="scale-bar"></i><b id="scale-txt">— m</b></span>
+        <span>Real elevation<br />open data</span>
+        <span>Republic of<br />rising waters</span>
+        <span id="coords">43.64°N | 79.38°W</span>
+      </div>
+
+      <div class="frame">
+        <div id="globe"></div>
+        <svg class="grain" aria-hidden="true">
+          <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
+          <rect width="100%" height="100%" filter="url(#noise)" />
+        </svg>
+
+        <p class="wordmark">FloodSight</p>
+        <p id="cta" class="cta">Pick a place to enter</p>
+
+        <div id="marker" class="marker" hidden><span></span></div>
+
+        <div class="zoom">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+        </div>
+
+        <article class="card">
+          <div class="card-top"><span>Your address</span><span id="card-place">—</span></div>
+          <p class="card-kicker" id="threshold">No address yet</p>
+          <p class="card-big" id="verdict">Choose a place</p>
+        </article>
+
+        <!-- terraforming-style loader -->
+        <div id="loader" class="loader" hidden>
+          <ol id="steps">
+            <li>Photoreal tiles streaming</li>
+            <li>Ground elevation sampled</li>
+            <li>Water bodies located</li>
+            <li>Water line calibrated</li>
+            <li>Address pinned</li>
+          </ol>
+          <p class="pct"><span id="pct">0</span></p>
+        </div>
+      </div>
+
+      <!-- crosshair grid lines over the sheet -->
+      <div class="grid" aria-hidden="true"><i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i></div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
