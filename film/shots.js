@@ -42,13 +42,19 @@ const TOR = S_AT + 7.0; // tornado section starts
 export const TAKES = {
   // ---------------- R · rainstorm at Union Station (rain-on-grid + damage) ----------------
   R: {
-    dur: 22,
-    vo: [],
+    dur: 22.2,
+    vo: [['S6r', 0.4]],
     async setup(ctx) {
       const { app, run, until } = ctx;
       await surveyAddress(ctx, 'Union Station, Toronto');
       app.enterSim('flood');
       await run(2.5);
+      const r = document.getElementById('rain');
+      r.value = 100;
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+      const sp = document.getElementById('speed');
+      sp.value = 1.5; // the storm plays in ~11 s, so the card has settled by the "30 cm" line
+      sp.dispatchEvent(new Event('input', { bubbles: true }));
       app.flood.setMode('rain');
       await until(() => /Ready/.test(document.getElementById('verdict').textContent), 40);
       const p = app.place;
@@ -57,8 +63,15 @@ export const TAKES = {
       await run(1.5, { tiles: true });
     },
     build(T) {
-      T.slide(0.8, 1.6, '#rain', 60, 100);
-      T.click(3.4, '#play');
+      T.chip(0.3, 22.2, 'Rainstorm · Union Station, Toronto', topLeft(-6), { cls: 'paper' });
+      T.showCursor(0.2, { x: 300, y: 600 });
+      T.cursor(0.4, 1.0, '#play');
+      T.click(1.6, '#play');
+      T.hideCursor(2.6);
+      T.chip(5.0, 22.2, 'Rain-on-grid · 101 × 101 cells of 12 m<small>Cesium World Terrain · rainfall − drains, routed downhill each minute</small>', topLeft(44), { cls: 'paper' });
+      T.box(12.2, 16.2, '#verdict', 8);
+      T.box(16.3, 22.0, '#card-note', 6);
+      T.chip(16.4, 22.2, 'Damage curve: JRC 2017, from FEMA HAZUS<small>North America residential · 2010 prices · an estimate, not an appraisal</small>', topLeft(112), { cls: 'paper' });
     },
   },
 
@@ -85,7 +98,7 @@ export const TAKES = {
 
   // ---------------- B · landing → typed address → report → flood twin (one take) ----------------
   B: {
-    dur: 75.9,
+    dur: 68.4,
     vo: [['S2', 0.4], ['S3', 13.8], ['S4', 30.4], ['S5', 41.8], ['S6', 54.5]],
     async setup({ run }) {
       await run(2, { tiles: true });
@@ -118,15 +131,15 @@ export const TAKES = {
       T.at(55.9, () => fly(app, 28, -19, 560, 2.6));
       T.chip(56.0, 62.4, '3D city: Google Photorealistic 3D Tiles<small>Water, door marker and gauge: FloodSight</small>', topRight(), { cls: 'paper' });
       T.at(61.9, () => { app.gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' }); });
-      T.slide(62.6, 6.0, '#level', 0, 3.4);
-      T.chip(65.4, 75.9, 'Bathtub model · not a forecast', topRight());
-      T.hideCursor(70.5);
+      T.slide(61.6, 5.6, '#level', 0, 3.4);
+      T.chip(64.6, 68.4, 'Bathtub model · not a forecast', topRight());
+      T.hideCursor(67.6);
     },
   },
 
   // ---------------- C · Lower Manhattan: real quake replay, then a tornado what-if ----------------
   C: {
-    dur: TOR + 21.2,
+    dur: TOR + 15.9,
     vo: [['S7a', 0.4], ['S7p', P_AT + 0.25], ['S7s', S_AT + 0.1], ['S8', TOR + 0.4]],
     async setup(ctx) {
       const { app, run, until } = ctx;
@@ -153,8 +166,8 @@ export const TAKES = {
       T.cursor(TOR + 3.8, 0.9, '#run-tornado');
       T.click(TOR + 4.9, '#run-tornado');
       T.hideCursor(TOR + 5.8);
-      T.chip(TOR + 1.0, TOR + 21.2, 'What-if scenario · not a forecast', topLeft(-6), { cls: 'paper' });
-      T.chip(TOR + 6.0, TOR + 21.2, 'EF4 · NWS Enhanced Fujita scale<small>Funnel, debris and storm deck: ~1,500 particles · 20× time-lapse</small>', topLeft(44), { cls: 'paper' });
+      T.chip(TOR + 1.0, TOR + 15.9, 'What-if scenario · not a forecast', topLeft(-6), { cls: 'paper' });
+      T.chip(TOR + 6.0, TOR + 15.9, 'EF4 · NWS Enhanced Fujita scale<small>Funnel, debris and storm deck: ~1,500 particles · 20× time-lapse</small>', topLeft(44), { cls: 'paper' });
     },
   },
 
@@ -174,8 +187,8 @@ export const TAKES = {
 
   // ---------------- E · how it's built, then the end card ----------------
   E: {
-    dur: 29.6,
-    vo: [['S10', 0.5], ['S11', 18.3]],
+    dur: 30.9,
+    vo: [['S10', 0.5], ['S11', 19.2]],
     async setup(ctx) {
       const { app, run } = ctx;
       await surveyAddress(ctx, ADDRESS);
@@ -193,18 +206,18 @@ export const TAKES = {
     },
     build(T, ctx) {
       const m = ctx.meta || {};
-      T.dim(0.0, 18.2, 0.8);
-      T.el(0.3, 18.0, `<div class="f-card"><h3>How it's built</h3>
+      T.dim(0.0, 19.0, 0.8);
+      T.el(0.3, 18.8, `<div class="f-card"><h3>How it's built</h3>
         <div class="cols">
           <div class="col"><h4>Borrowed</h4><p>Google Photorealistic 3D Tiles + geocoder<br>Cesium World Terrain (bare earth)<br>USGS earthquake catalog + ShakeMaps<br>CesiumJS · GSAP · Cloudflare Workers</p></div>
-          <div class="col mine"><h4>Built during GenHacks</h4><p>Address → survey pipeline<br>Water line + bathtub flood model<br>Particle tornado on the EF scale<br>P/S wave replay from real ShakeMaps</p></div>
+          <div class="col mine"><h4>Built during GenHacks</h4><p>Address → survey pipeline<br>Bathtub flood + rain-on-grid storm model<br>Depth-damage estimate (JRC / HAZUS)<br>Particle tornado on the EF scale<br>P/S wave replay from real ShakeMaps</p></div>
         </div>
         <p class="flow">Address → geocode → bare earth at the door vs. lowest ground within ~1.3 km → USGS shaking at the address → survey report → 3D twin</p>
         <div class="meta"><span>Solo build</span><span>${m.commits ? `${m.commits} commits since ${m.since}` : 'Public commit history'}</span><span>AI coding assistant: Claude Code</span><span>Narration: ElevenLabs AI voice</span></div>
       </div>`, centre(), { rise: 16, fade: 0.6 });
-      T.dim(25.6, 29.8, 0.82, 0.7);
-      T.el(25.9, 29.9, `<div class="f-end"><b>FloodSight</b><p>${LIVE_URL}</p><p>github.com/nadellasripad11/floodsight</p>
-        <p class="s">GenHacks Open 2026 · Healthcare &amp; Environmental</p><p class="s" style="margin-top:6px">Data: Google · Cesium · USGS</p></div>`, centre(), { rise: 14, fade: 0.7 });
+      T.dim(26.6, 31.0, 0.82, 0.7);
+      T.el(26.9, 31.0, `<div class="f-end"><b>FloodSight</b><p>${LIVE_URL}</p><p>github.com/nadellasripad11/floodsight</p>
+        <p class="s">GenHacks Open 2026 · Healthcare &amp; Environmental</p><p class="s" style="margin-top:6px">Data: Google · Cesium · USGS · JRC</p></div>`, centre(), { rise: 14, fade: 0.7 });
     },
   },
 };

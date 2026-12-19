@@ -105,36 +105,26 @@
   ]
  },
  "S6": {
-  "dur": 20.72,
+  "dur": 13.12,
   "speech": [
    0.0,
-   20.72
+   13.12
   ],
   "captions": [
    [
     0.0,
-    1.523,
+    1.561,
     "Now the 3D twin."
    ],
    [
-    1.523,
-    7.569,
+    1.561,
+    6.795,
     "The city is Google's photorealistic tiles; the water, door marker and gauge are mine."
    ],
    [
-    7.569,
-    11.023,
-    "As I raise the level, the card tracks the depth at the door."
-   ],
-   [
-    11.023,
-    16.192,
-    "It's a bathtub model, not a forecast, so the useful next step is checking your policy:"
-   ],
-   [
-    16.192,
-    20.72,
-    "in Canada, overland flood and sewer backup cover are optional add-ons."
+    6.795,
+    13.12,
+    "As I raise the level, the card tracks the depth at the door, and what it would cost to repair."
    ]
   ]
  },
@@ -196,31 +186,26 @@
   ]
  },
  "S8": {
-  "dur": 20.24,
+  "dur": 15.04,
   "speech": [
    0.0,
-   20.24
+   15.04
   ],
   "captions": [
    [
     0.0,
-    5.582,
+    6.533,
     "The U.S. averages about 1,200 tornadoes a year, reported in all 50 states."
    ],
    [
-    5.582,
-    11.364,
+    6.533,
+    12.322,
     "This one is a what-if: an EF4 heading northeast, straight over the address."
    ],
    [
-    11.364,
-    17.76,
-    "About 1,500 particles, a 20\u00d7 time-lapse, a damage path painted only on land,"
-   ],
-   [
-    17.76,
-    20.24,
-    "and the card says: direct hit."
+    12.322,
+    15.04,
+    "And the card says: direct hit."
    ]
   ]
  },
@@ -244,50 +229,79 @@
   ]
  },
  "S10": {
-  "dur": 17.36,
+  "dur": 18.08,
   "speech": [
    0.0,
-   17.36
+   18.08
   ],
   "captions": [
    [
     0.0,
-    8.788,
+    8.532,
     "Under the hood: Google's geocoder and 3D tiles, Cesium World Terrain and USGS data, served from Cloudflare Workers."
    ],
    [
-    8.788,
-    14.313,
-    "I built the survey pipeline, water model, tornado and wave replay solo during GenHacks,"
+    8.532,
+    15.168,
+    "I built the survey pipeline, the flood and rain models, the tornado and the wave replay solo during GenHacks,"
    ],
    [
-    14.313,
-    17.36,
+    15.168,
+    18.08,
     "with Claude Code as my AI coding assistant."
    ]
   ]
  },
  "S11": {
-  "dur": 9.76,
+  "dur": 11.44,
   "speech": [
    0.0,
-   9.537
+   11.44
   ],
   "captions": [
    [
     0.0,
-    4.705,
-    "It doesn't model rain, drainage or flood defences yet; that's next."
+    3.772,
+    "It doesn't model flood defences yet, and it isn't a forecast."
    ],
    [
-    4.705,
-    7.769,
-    "But you can already see what's coming for your street."
+    3.772,
+    7.042,
+    "But you can already see what's coming for your street,"
    ],
    [
-    7.769,
-    9.76,
-    "FloodSight. Link below."
+    7.042,
+    11.44,
+    "and check your flood cover before you need it. FloodSight. Link below."
+   ]
+  ]
+ },
+ "S6r": {
+  "dur": 21.04,
+  "speech": [
+   0.0,
+   20.817
+  ],
+  "captions": [
+   [
+    0.0,
+    4.482,
+    "Rising water is a bathtub model, so I also built a rainstorm."
+   ],
+   [
+    4.482,
+    11.854,
+    "Rain falls on a grid of real ground heights, the drains take what they can, and the rest runs downhill."
+   ],
+   [
+    11.854,
+    15.878,
+    "At Union Station, 100 mm an hour leaves 30 cm at the door:"
+   ],
+   [
+    15.878,
+    21.04,
+    "about $50,000 of damage, on a curve built from FEMA's HAZUS model."
    ]
   ]
  }

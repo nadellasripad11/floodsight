@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
-const ORDER = ['A', 'B', 'C', 'D', 'E'];
+const ORDER = ['A', 'B', 'R', 'C', 'E'];
 const SR = 48000;
 const SFX = path.join(process.env.HOME, 'socle-reels/launch-film/assets/sfx'); // Mixkit (free licence), from the launch film
 
@@ -122,6 +122,21 @@ function wind(t0, dur, peakAt, vel) {
   }
 }
 
+/** steady rain: bright filtered noise with scattered drops, swelling while it rains */
+function rain(t0, dur, vel) {
+  const i0 = Math.round(t0 * SR), n = Math.round((dur + 1.5) * SR);
+  let hpL = 0, hpR = 0, pl = 0, pr = 0;
+  for (let k = 0; k < n; k++) {
+    const t = k / SR;
+    const env = Math.min(1, t / 1.8) * (t > dur * 0.67 ? Math.max(0, 1 - (t - dur * 0.67) / 2.5) : 1);
+    const xl = rnd() * 2 - 1, xr = rnd() * 2 - 1;
+    hpL = 0.8 * (hpL + xl - pl); pl = xl; hpR = 0.8 * (hpR + xr - pr); pr = xr;
+    const drop = rnd() < 0.0009 ? (rnd() * 2 - 1) * 2.5 : 0;
+    const i = i0 + k;
+    if (i < NS) { FL[i] += (hpL * 0.6 + drop) * env * vel; FR[i] += (hpR * 0.6 + drop * 0.7) * env * vel; SL[i] += hpL * env * vel * 0.3; SR_[i] += hpR * env * vel * 0.3; }
+  }
+}
+
 for (const s of sheets) {
   const o = offs[s.take];
   const clicks = s.events.filter((e) => e[1] === 'click').map((e) => e[0]);
@@ -133,6 +148,7 @@ for (const s of sheets) {
     if (kind === 'pwave') { thump(o + t, 0.35, 120, 44, 0.18); rumble(o + t, 1.9, 0.12); }
     if (kind === 'swave') { thump(o + t, 0.6, 130, 36, 0.42); rumble(o + t, 6.6, 0.26); }
   }
+  if (s.take === 'R') rain(o + clicks[0], 16 / 1.5 + 0.3, 0.07);
   if (s.take === 'C') {
     const run = clicks[clicks.length - 1]; // "Run tornado"
     wind(o + run, s.dur - run + 0.3, 10.2, 0.42);
@@ -201,14 +217,14 @@ function chords(t0, t1, vel, startIdx = 0, arp = 0) {
     if (arp) for (let q = 0; q < STEP && t + q < t1 - 0.3; q += 0.8) pluck(t + q + 0.02, ch[[1, 3, 4, 2][Math.round(q / 0.8) % 4]] + 12, arp, ((Math.round(q / 0.8) % 2) * 2 - 1) * 0.4);
   }
 }
-const oB = offs.B, oC = offs.C, oD = offs.D, oE = offs.E;
+const oB = offs.B, oC = offs.C, oE = offs.E;
 chords(0, oB + 30.4, 0.022); // hook + landing
 chords(oB + 30.4, oC, 0.02, 1, 0.05); // the live demo: a light pulse on top
-drone(oC, oD + 0.6, 0.06); // quake + tornado: low and tense
+drone(oC, oE + 0.6, 0.06); // quake + tornado: low and tense
 pad(oC, oC + 6, CH.Bm.slice(0, 3), 0.012);
-chords(oD, oE + 18.2, 0.02, 2, 0.04); // Miami + how it's built
-chords(oE + 18.2, total - 0.2, 0.024, 0); // resolve
-[62, 66, 69, 74, 78].forEach((m, j) => pluck(oE + 25.9 + j * 0.05, m, 0.1, (j - 2) * 0.3)); // end card
+chords(oE, oE + 19.0, 0.02, 2, 0.04); // how it's built
+chords(oE + 19.0, total - 0.2, 0.024, 0); // resolve
+[62, 66, 69, 74, 78].forEach((m, j) => pluck(oE + 26.9 + j * 0.05, m, 0.1, (j - 2) * 0.3)); // end card
 
 // ---------- reverb on the send bus ----------
 function reverb(inp, spread) {
