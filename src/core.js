@@ -43,6 +43,17 @@ try {
   // (and in any recording) whenever the photoreal tiles are visible
   tileset = await Cesium.createGooglePhotorealistic3DTileset({ onlyUsingWithGoogleGeocoder: true }, { showCreditsOnScreen: true });
   scene.primitives.add(tileset);
+  if (REC) {
+    // recording: sharper tiles, no blurry first pass, bigger cache; window title shows when the view is fully loaded
+    Object.assign(tileset, {
+      maximumScreenSpaceError: 8, dynamicScreenSpaceError: false, foveatedScreenSpaceError: false,
+      progressiveResolutionHeightFraction: 0, cacheBytes: 1024 ** 3,
+    });
+    const mark = () => { document.title = tileset.tilesLoaded ? '● READY' : '○ loading'; };
+    tileset.loadProgress.addEventListener(mark);
+    tileset.allTilesLoaded.addEventListener(mark);
+    if (new URLSearchParams(location.search).has('fps')) scene.debugShowFramesPerSecond = true;
+  }
 } catch (err) {
   console.error(err);
   $('search-status').textContent = 'Could not load photoreal 3D tiles — check the token.';
