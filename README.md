@@ -1,5 +1,7 @@
 # FloodSight
 
+**Live:** https://floodsight.nadellasripad11.workers.dev
+
 See the water before it comes. Type an address, fly into a photoreal 3D twin of your street, and raise the water to see exactly when your door floods.
 
 Built for GenHacks 2026 (started Dec 18, 2026).
@@ -39,3 +41,7 @@ npm run dev
 ## Credits and tools
 
 CesiumJS, Cesium ion, Google Photorealistic 3D Tiles, Cesium World Terrain, USGS Earthquake Catalog and ShakeMap (earthquake.usgs.gov), NWS Enhanced Fujita scale, GSAP, Vite, Big Shoulders Display and DM Mono (Google Fonts). Visual direction inspired by the San Rita studio site and the SHIFT LINK media-façade simulator. Built with help from Claude Code (AI coding assistant).
+
+## Deploy
+
+Static site on Cloudflare Workers: `npm run build`, then `npx wrangler deploy` (config in `wrangler.jsonc`). The Cesium ion token is read from `.env.local` at build time.
