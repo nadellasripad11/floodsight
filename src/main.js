@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { Cesium, viewer, scene, camera, tileset, $, sleep, place, cardNoPlace } from './core.js';
+import { Cesium, viewer, scene, camera, tileset, $, sleep, place, cardNoPlace, terrainReady } from './core.js';
 import { flood } from './flood.js';
 import { tornado } from './tornado.js';
 import { quake, quakeSummary, ROMAN, FELT } from './quake.js';
@@ -32,8 +32,6 @@ async function geocode(q) {
   return { name: results[0].displayName.split(',')[0], lat: Cesium.Math.toDegrees(c.latitude), lon: Cesium.Math.toDegrees(c.longitude) };
 }
 
-// Bare-earth heights from Cesium World Terrain (same WGS84 ellipsoid as the photoreal tiles)
-const terrainReady = Cesium.createWorldTerrainAsync();
 async function terrainHeights(lat, lon, radiusDeg, n) {
   const pts = [];
   for (let i = 0; i < n; i++)

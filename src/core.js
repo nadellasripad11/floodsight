@@ -59,6 +59,9 @@ try {
   $('search-status').textContent = 'Could not load photoreal 3D tiles — check the token.';
 }
 
+// Bare-earth heights from Cesium World Terrain (same WGS84 ellipsoid as the photoreal tiles)
+export const terrainReady = Cesium.createWorldTerrainAsync();
+
 // ---------- the chosen place ----------
 export const place = {
   ready: false,
@@ -171,8 +174,9 @@ export function setFill(input) {
 /**
  * The address card. gauge = { labels: [...], on: index | -1, hot: bool, mark: index | -1 }
  */
-export function setCard({ kicker, big, hot = false, gauge = null }) {
+export function setCard({ kicker, big, hot = false, gauge = null, note = '' }) {
   $('threshold').textContent = kicker;
+  $('card-note').textContent = note;
   const b = $('verdict');
   b.textContent = big;
   b.className = `card-big${hot ? ' wet' : ''}${big.length > 13 ? ' long' : ''}`;
