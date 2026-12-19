@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- ?film: frame-by-frame filming mode for the demo video (virtual clock + shot director); does nothing otherwise -->
+    <script>if (/[?&]film\b/.test(location.search)) document.write('<script src="/film/shim.js"><\/script><link rel="stylesheet" href="/film/film.css" /><script type="module" src="/film/director.js"><\/script>');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FloodSight — what's coming for your street?</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

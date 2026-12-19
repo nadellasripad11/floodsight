@@ -68,7 +68,7 @@ function render() {
   if (depth > 0.02) {
     setCard({ kicker: `Floods at +${floodsAt.toFixed(1)} m · water at door`, big: `${depth.toFixed(1)} m deep`, hot: true, gauge });
   } else {
-    setCard({ kicker: `Floods at +${floodsAt.toFixed(1)} m · dry for now`, big: `${(-depth).toFixed(1)} m to spare`, gauge });
+    setCard({ kicker: `Floods at +${floodsAt.toFixed(1)} m · dry for now`, big: `${Math.max(0, -depth).toFixed(1)} m to spare`, gauge });
   }
 }
 

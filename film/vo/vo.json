@@ -1,0 +1,294 @@
+{
+ "S1": {
+  "dur": 5.6,
+  "speech": [
+   0.0,
+   5.6
+  ],
+  "captions": [
+   [
+    0.0,
+    5.6,
+    "Type any address, and FloodSight shows you how high the water has to rise to reach your door."
+   ]
+  ]
+ },
+ "S2": {
+  "dur": 13.04,
+  "speech": [
+   0.0,
+   13.04
+  ],
+  "captions": [
+   [
+    0.0,
+    7.33,
+    "On July 16, 2024, Toronto Pearson recorded 98 mm of rain in a single morning."
+   ],
+   [
+    7.33,
+    13.04,
+    "Union Station flooded, and insured damage topped $940 million."
+   ]
+  ]
+ },
+ "S3": {
+  "dur": 16.24,
+  "speech": [
+   0.0,
+   16.24
+  ],
+  "captions": [
+   [
+    0.0,
+    5.784,
+    "Flood maps are flat and technical, and hard to connect to your own front door."
+   ],
+   [
+    5.784,
+    13.001,
+    "In a 2025 NYU study, 92% of Brooklyn residents preferred a moving 3D flood view to the standard map."
+   ],
+   [
+    13.001,
+    16.24,
+    "So I built one, for renters and families."
+   ]
+  ]
+ },
+ "S4": {
+  "dur": 11.04,
+  "speech": [
+   0.0,
+   11.04
+  ],
+  "captions": [
+   [
+    0.0,
+    1.592,
+    "This is the live site."
+   ],
+   [
+    1.592,
+    6.373,
+    "I type a waterfront address, and FloodSight surveys the bare earth under the door,"
+   ],
+   [
+    6.373,
+    11.04,
+    "finds the local water level, and searches the USGS earthquake catalog."
+   ]
+  ]
+ },
+ "S5": {
+  "dur": 12.32,
+  "speech": [
+   0.0,
+   12.32
+  ],
+  "captions": [
+   [
+    0.0,
+    4.332,
+    "The flood and quake numbers on this report are real data for this address."
+   ],
+   [
+    4.332,
+    8.752,
+    "Here, the water only has to rise 40 cm to reach the door."
+   ],
+   [
+    8.752,
+    12.32,
+    "That's computed from Cesium World Terrain, not guessed."
+   ]
+  ]
+ },
+ "S6": {
+  "dur": 20.72,
+  "speech": [
+   0.0,
+   20.72
+  ],
+  "captions": [
+   [
+    0.0,
+    1.523,
+    "Now the 3D twin."
+   ],
+   [
+    1.523,
+    7.569,
+    "The city is Google's photorealistic tiles; the water, door marker and gauge are mine."
+   ],
+   [
+    7.569,
+    11.023,
+    "As I raise the level, the card tracks the depth at the door."
+   ],
+   [
+    11.023,
+    16.192,
+    "It's a bathtub model, not a forecast, so the useful next step is checking your policy:"
+   ],
+   [
+    16.192,
+    20.72,
+    "in Canada, overland flood and sewer backup cover are optional add-ons."
+   ]
+  ]
+ },
+ "S7a": {
+  "dur": 18.14,
+  "speech": [
+   0.0,
+   18.14
+  ],
+  "captions": [
+   [
+    0.0,
+    2.29,
+    "Quakes aren't just a West Coast problem."
+   ],
+   [
+    2.29,
+    8.976,
+    "USGS says nearly 75% of the U.S. could see damaging shaking, including New York."
+   ],
+   [
+    8.976,
+    15.656,
+    "For Lower Manhattan, FloodSight reads the real ShakeMap of the 2011 M5.8 Virginia quake,"
+   ],
+   [
+    15.656,
+    18.14,
+    "458 km away: intensity IV, light."
+   ]
+  ]
+ },
+ "S7p": {
+  "dur": 2.08,
+  "speech": [
+   0.0,
+   2.08
+  ],
+  "captions": [
+   [
+    0.0,
+    2.08,
+    "The fast P-wave arrives first\u2026"
+   ]
+  ]
+ },
+ "S7s": {
+  "dur": 6.64,
+  "speech": [
+   0.0,
+   6.415
+  ],
+  "captions": [
+   [
+    0.0,
+    6.64,
+    "\u2026then the S-wave, slowed to one sixth as it crosses the city."
+   ]
+  ]
+ },
+ "S8": {
+  "dur": 20.24,
+  "speech": [
+   0.0,
+   20.24
+  ],
+  "captions": [
+   [
+    0.0,
+    5.582,
+    "The U.S. averages about 1,200 tornadoes a year, reported in all 50 states."
+   ],
+   [
+    5.582,
+    11.364,
+    "This one is a what-if: an EF4 heading northeast, straight over the address."
+   ],
+   [
+    11.364,
+    17.76,
+    "About 1,500 particles, a 20\u00d7 time-lapse, a damage path painted only on land,"
+   ],
+   [
+    17.76,
+    20.24,
+    "and the card says: direct hit."
+   ]
+  ]
+ },
+ "S9": {
+  "dur": 7.44,
+  "speech": [
+   0.0,
+   7.22
+  ],
+  "captions": [
+   [
+    0.0,
+    4.198,
+    "And when an address sits outside every mapped quake, like Miami Beach,"
+   ],
+   [
+    4.198,
+    7.44,
+    "FloodSight says so, instead of inventing a number."
+   ]
+  ]
+ },
+ "S10": {
+  "dur": 17.36,
+  "speech": [
+   0.0,
+   17.36
+  ],
+  "captions": [
+   [
+    0.0,
+    8.788,
+    "Under the hood: Google's geocoder and 3D tiles, Cesium World Terrain and USGS data, served from Cloudflare Workers."
+   ],
+   [
+    8.788,
+    14.313,
+    "I built the survey pipeline, water model, tornado and wave replay solo during GenHacks,"
+   ],
+   [
+    14.313,
+    17.36,
+    "with Claude Code as my AI coding assistant."
+   ]
+  ]
+ },
+ "S11": {
+  "dur": 9.76,
+  "speech": [
+   0.0,
+   9.537
+  ],
+  "captions": [
+   [
+    0.0,
+    4.705,
+    "It doesn't model rain, drainage or flood defences yet; that's next."
+   ],
+   [
+    4.705,
+    7.769,
+    "But you can already see what's coming for your street."
+   ],
+   [
+    7.769,
+    9.76,
+    "FloodSight. Link below."
+   ]
+  ]
+ }
+}

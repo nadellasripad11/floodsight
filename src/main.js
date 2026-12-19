@@ -444,3 +444,14 @@ camera.setView({ destination: Cesium.Cartesian3.fromDegrees(PRESETS.toronto.lon,
 startOrbit(PRESETS.toronto.lat, PRESETS.toronto.lon);
 gsap.from(['.intro-top', '#landing > *', '.intro-left > footer'], { y: 22, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.15 });
 gsap.from('.intro .wordmark', { opacity: 0, y: 24, duration: 1.4, ease: 'expo.out', delay: 0.6 });
+
+// ---------- ?film: hand the app to the demo-video director (film/director.js) ----------
+if (/[?&]film\b/.test(location.search)) {
+  window.__app = {
+    Cesium, viewer, scene, camera, tileset, place, PRESETS, flood, tornado, quake, gsap,
+    runSurvey, enterSim, switchHazard, goTo, showScreen, showIntroPanel, startOrbit, stopOrbit, flyTo, geocode,
+    get screen() { return screen; },
+    get hazard() { return hazard; },
+    get busy() { return busy; },
+  };
+}

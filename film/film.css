@@ -1,0 +1,52 @@
+/* Overlay for the demo film (cursor, captions, callouts, cards). Loaded only with ?film. */
+#film { position: fixed; inset: 0; z-index: 10000; pointer-events: none; font-family: 'DM Mono', monospace; color: #2d3329; }
+.f-cursor { position: absolute; left: 0; top: 0; opacity: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+.f-cursor svg { position: absolute; left: -5px; top: -3px; transform-origin: 5px 3px; }
+.f-cursor.down svg { transform: scale(0.86); }
+.f-ring { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #2d3329; box-shadow: 0 0 0 2px rgba(226, 255, 204, 0.85); opacity: 0; }
+.f-ring.go { animation: f-ring 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes f-ring { from { transform: scale(0.3); opacity: 0.95; } to { transform: scale(1.5); opacity: 0; } }
+
+/* narration captions: ink on paper, centred, clear of the credit line and the address card */
+.f-cap { position: absolute; left: 0; bottom: 92px; width: 860px; text-align: center; opacity: 0; }
+.f-cap.on { opacity: 1; }
+.f-cap.top { bottom: auto; top: 70px; }
+.f-cap span { background: rgba(221, 226, 228, 0.95); color: #2d3329; font: 500 19px/1.62 'DM Mono', monospace; padding: 4px 12px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* callout chips and boxes */
+.f-chip { position: absolute; padding: 7px 12px 6px; background: #2d3329; color: #e2ffcc; font: 500 12px/1.3 'DM Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+.f-chip.paper { background: #dde2e4; color: #2d3329; box-shadow: inset 0 0 0 1px #2d3329; }
+.f-box { position: absolute; border: 2px solid #e2ffcc; box-shadow: 0 0 0 2px #2d3329, 0 0 24px rgba(226, 255, 204, 0.45); }
+
+/* simulator frame filling the whole film frame */
+body.film-full .sim { grid-template-columns: 0 1fr; }
+body.film-full .sim > aside { visibility: hidden; }
+body.film-full .sheet { padding: 0; }
+body.film-full .sheet > :not(.frame) { visibility: hidden; }
+
+.f-dim { position: absolute; inset: 0; background: #1d211b; opacity: 0; }
+.f-layer { position: absolute; inset: 0; }
+.f-el { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.f-chip.paper small { color: #5d6657; }
+.f-chip small { display: block; margin-top: 3px; font-size: 10px; letter-spacing: 0.1em; color: rgba(226, 255, 204, 0.62); }
+.f-chip.big { padding: 12px 16px 11px; font-size: 13px; }
+.f-chip.big b { display: block; font: 900 40px/0.9 'Big Shoulders Display', sans-serif; letter-spacing: 0.01em; margin-bottom: 6px; color: #e2ffcc; }
+.f-src { font: 500 10px/1.4 'DM Mono', monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #e2ffcc; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+.f-url { padding: 8px 14px 7px 12px; background: #dde2e4; color: #2d3329; border-radius: 999px; box-shadow: 0 6px 24px rgba(20, 25, 18, 0.25), inset 0 0 0 1px rgba(45, 51, 41, 0.35); font: 500 13px/1 'DM Mono', monospace; letter-spacing: 0.03em; white-space: nowrap; }
+.f-url i { display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; background: #3f9c55; box-shadow: 0 0 0 3px rgba(63, 156, 85, 0.22); vertical-align: 1px; }
+.f-url em { font-style: normal; margin-left: 10px; padding-left: 10px; border-left: 1px solid rgba(45, 51, 41, 0.3); color: #5d6657; letter-spacing: 0.1em; font-size: 11px; text-transform: uppercase; }
+
+/* "how it's built" and end cards */
+.f-card { width: 1060px; color: #e2ffcc; font-family: 'DM Mono', monospace; }
+.f-card h3 { margin: 0 0 22px; font: 900 64px/0.85 'Big Shoulders Display', sans-serif; text-transform: uppercase; letter-spacing: 0.005em; }
+.f-card .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.f-card .col { padding: 16px 18px 14px; box-shadow: inset 0 0 0 1px rgba(226, 255, 204, 0.35); }
+.f-card .col.mine { background: #e2ffcc; color: #2d3329; box-shadow: none; }
+.f-card .col h4 { margin: 0 0 10px; font: 500 11px/1 'DM Mono', monospace; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.8; }
+.f-card .col p { margin: 0; font-size: 17px; line-height: 1.7; }
+.f-card .flow { margin: 22px 0 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(226, 255, 204, 0.85); line-height: 1.6; }
+.f-card .meta { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(226, 255, 204, 0.3); display: flex; gap: 26px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(226, 255, 204, 0.75); }
+.f-end { width: 900px; text-align: center; color: #e2ffcc; }
+.f-end b { display: block; font: 900 150px/0.8 'Big Shoulders Display', sans-serif; text-transform: uppercase; transform: rotate(-4deg) skewX(-8deg); margin-bottom: 34px; }
+.f-end p { margin: 8px 0; font: 500 18px/1.3 'DM Mono', monospace; letter-spacing: 0.04em; }
+.f-end p.s { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(226, 255, 204, 0.7); margin-top: 22px; }
