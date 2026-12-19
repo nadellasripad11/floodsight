@@ -130,8 +130,8 @@ for (const s of sheets) {
     if (kind === 'click') sample('click', o + t, 0.42);
     if (kind === 'key') sample(kn++ % 3 === 2 ? 'keyhard' : 'key', o + t - 0.01, 0.26);
     if (kind === 'slide' && (s.take === 'A' || s.take === 'B')) water(o + t, dur, 0.16);
-    if (kind === 'pwave') { thump(o + t, 0.45, 120, 44, 0.18); rumble(o + t, 1.9, 0.28); }
-    if (kind === 'swave') { thump(o + t, 0.95, 130, 36, 0.42); rumble(o + t, 6.6, 0.85); }
+    if (kind === 'pwave') { thump(o + t, 0.35, 120, 44, 0.18); rumble(o + t, 1.9, 0.12); }
+    if (kind === 'swave') { thump(o + t, 0.6, 130, 36, 0.42); rumble(o + t, 6.6, 0.26); }
   }
   if (s.take === 'C') {
     const run = clicks[clicks.length - 1]; // "Run tornado"

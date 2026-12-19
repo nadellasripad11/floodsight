@@ -21,7 +21,7 @@ for t in $TAKES; do
 done
 
 echo "== mix"
-node film/audio/mix.js
+node film/audio/mix.cjs
 # master: measure integrated loudness, bring it to -15 LUFS, limit true peaks at -1.8 dBTP
 I=$("$FF" -hide_banner -i $OUT/mix.wav -af ebur128=framelog=quiet -f null - 2>&1 | awk '/Integrated loudness/{f=1} f&&/I:/{print $2; exit}')
 G=$(python3 -c "print(round(-15.0 - ($I), 2))")
