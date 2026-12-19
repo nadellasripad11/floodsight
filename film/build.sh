@@ -12,7 +12,7 @@ mkdir -p $OUT/takes
 [ -x film/render ] || swiftc -O film/render.swift -o film/render
 printf '{ "commits": %s, "since": "Dec 18" }\n' "$(git rev-list --count HEAD)" > film/meta.json
 
-TAKES=(A B C D E)
+TAKES=(A B R C E)
 if [ "$1" = "mix" ]; then TAKES=(); elif [ $# -gt 0 ]; then TAKES=("$@"); fi
 for t in $TAKES; do
   echo "== take $t"
@@ -30,7 +30,7 @@ echo "mix at $I LUFS -> gain $G dB"
 "$FF" -hide_banner -i $OUT/master.wav -af ebur128=peak=true:framelog=quiet -f null - 2>&1 | grep -E "^\s+(I|Peak):" | tr -s ' '
 
 echo "== export"
-printf "file 'takes/%s.mp4'\n" A B C D E > $OUT/concat.txt
+printf "file 'takes/%s.mp4'\n" A B R C E > $OUT/concat.txt
 "$FF" -hide_banner -y -loglevel error -f concat -safe 0 -i $OUT/concat.txt -i $OUT/master.wav \
   -map 0:v -map 1:a -c:v libx264 -preset slow -crf 16 -profile:v high -pix_fmt yuv420p -r 60 -g 30 -bf 2 \
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
