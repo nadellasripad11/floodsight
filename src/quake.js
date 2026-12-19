@@ -2,7 +2,7 @@
 // Shaking at the address comes from the event's real USGS ShakeMap (MMI grid);
 // P and S wavefronts sweep through the 3D city at real crustal speeds.
 import { gsap } from 'gsap';
-import { Cesium, viewer, $, place, setFill, setCard, enuPoint, dirOf, haversineKm, bearingDeg, flyAround, shake, screenShake, shakeSignal, camera } from './core.js';
+import { Cesium, viewer, $, place, setFill, setCard, enuPoint, dirOf, haversineKm, bearingDeg, flyAround, shake, screenShake, shakeSignal, stopShake, camera } from './core.js';
 
 const VP = 6.0; // km/s, typical crustal P-wave speed
 const VS = 3.5; // km/s, typical crustal S-wave speed
@@ -93,7 +93,8 @@ export async function quakeSummary(onCatalog) {
   const floors = S.events.filter((e) => e.mmi?.outside).map((e) => e.mmi.floor);
   if (best) select(S.events.indexOf(best)); // the sim opens on the quake that shook here hardest
   render();
-  return { count: await countP, events: S.events, best, bound: floors.length ? Math.min(...floors) : null };
+  // each quake stayed below its own map's floor, so the strongest it could have been is the highest floor
+  return { count: await countP, events: S.events, best, bound: floors.length ? Math.max(...floors) : null };
 }
 
 /** MMI at the address from the event's USGS ShakeMap low-res coverage grid. */
@@ -165,14 +166,14 @@ function render() {
     const f = e.mmi.floor;
     return setCard({
       kicker: `M${e.mag.toFixed(1)} · ${e.year} · beyond its USGS ShakeMap`,
-      big: `Under ${ROMAN[f - 1]} · ${FELT[Math.max(0, f - 2)]}`,
+      big: `Under ${ROMAN[f - 1]}\u00a0·\u00a0${FELT[Math.max(0, f - 2)]}`,
       gauge: { labels: ROMAN, on: f - 2, hot: false, mark: f - 1 },
     });
   }
   const m = mmiInt(e.mmi.value);
   setCard({
     kicker: `USGS ShakeMap · M${e.mag.toFixed(1)} · ${e.year}`,
-    big: `${ROMAN[m - 1]} · ${FELT[m - 1]}`,
+    big: `${ROMAN[m - 1]}\u00a0·\u00a0${FELT[m - 1]}`,
     hot: m >= 6,
     gauge: { labels: ROMAN, on: m - 1, hot: m >= 6, mark: -1 },
   });
@@ -350,6 +351,7 @@ function tick(now) {
 }
 
 function stop(finished = false) {
+  if (S.playing && !finished) stopShake();
   S.playing = false;
   pWall.hide();
   sWall.hide();

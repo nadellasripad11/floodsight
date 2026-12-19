@@ -1,7 +1,7 @@
 // TORNADO: a what-if scenario. You set the EF rating, track and how close it passes;
 // a funnel crosses the photoreal city and paints its damage path onto the buildings.
 import { gsap } from 'gsap';
-import { Cesium, viewer, scene, $, place, setFill, setCard, enuPoint, dirOf, compass, flyAround, shake, screenShake } from './core.js';
+import { Cesium, viewer, scene, $, place, setFill, setCard, enuPoint, dirOf, compass, flyAround, shake, screenShake, stopShake } from './core.js';
 
 // Enhanced Fujita scale: 3-second gust ranges are the official NWS EF scale.
 // Path widths are illustrative defaults (Canada's Northern Tornadoes Project reports
@@ -301,18 +301,35 @@ function storm(v) {
   globeEl.style.setProperty('--storm', v.toFixed(3));
 }
 
+// Damage path: a classification volume that starts just above the local water line, so it
+// paints streets, roofs and trees in the path but leaves rivers and lakes alone.
+function swathPrim(pos, w, color) {
+  return scene.primitives.add(
+    new Cesium.ClassificationPrimitive({
+      geometryInstances: new Cesium.GeometryInstance({
+        geometry: new Cesium.CorridorGeometry({
+          positions: pos,
+          width: w,
+          height: place.refH + 3, // the photoreal water mesh sits up to ~2 m above the measured water line
+          extrudedHeight: place.groundH + 700,
+          cornerType: Cesium.CornerType.ROUNDED,
+          vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
+        }),
+        attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(color) },
+      }),
+      classificationType: Cesium.ClassificationType.CESIUM_3D_TILE,
+      asynchronous: false,
+    }),
+  );
+}
 function addSwath(s0, s1) {
   const a = trackPoint(s0);
   const b = trackPoint(s1);
   const pos = [enuPoint(a.e, a.n), enuPoint(b.e, b.n)];
-  const common = { positions: pos, classificationType: Cesium.ClassificationType.CESIUM_3D_TILE, cornerType: Cesium.CornerType.ROUNDED };
-  S.segs.push(
-    ents.add({ corridor: { ...common, width: width(), material: Cesium.Color.fromCssColorString('#ffb070').withAlpha(0.36) } }),
-    ents.add({ corridor: { ...common, width: width() * CORE, material: Cesium.Color.fromCssColorString('#ff6b4a').withAlpha(0.5) } }),
-  );
+  S.segs.push(swathPrim(pos, width(), hex('#ffb070').withAlpha(0.36)), swathPrim(pos, width() * CORE, hex('#ff6b4a').withAlpha(0.5)));
 }
 function clearSwath() {
-  S.segs.forEach((e) => ents.remove(e));
+  S.segs.forEach((p) => scene.primitives.remove(p));
   S.segs = [];
 }
 
@@ -373,6 +390,7 @@ function hud(dist) {
 }
 
 function stop() {
+  if (S.running) stopShake();
   if (S.running) S.running.kill();
   S.running = null;
   gsap.killTweensOf(FX);

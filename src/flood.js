@@ -121,7 +121,7 @@ $('play').addEventListener('click', () => {
 
 export const flood = {
   id: 'flood',
-  cta: 'Scroll to raise the water',
+  cta: matchMedia('(pointer: coarse)').matches ? 'Slide to raise the water' : 'Scroll to raise the water',
   zoomWithWheel: false,
   view: (d) => flyAround(28, -30, 1250, d),
   captureName: () => `flood-${S.level.toFixed(1)}m`,

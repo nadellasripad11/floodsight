@@ -120,6 +120,13 @@ export function screenShake(amp, seconds, { freq = 3, jitter = 0.4 } = {}) {
   ss = { amp, seconds, freq, jitter, t0: performance.now(), seed: Math.random() * 100 };
 }
 export const shakeSignal = () => signal;
+/** Cut any screen or camera shake short (a mode stopped or was switched away). */
+export function stopShake() {
+  ss = null;
+  signal = 0;
+  globeEl.style.transform = '';
+  shakeFx = null;
+}
 (function ssTick(now) {
   if (ss) {
     const t = (now - ss.t0) / 1000;
@@ -153,7 +160,7 @@ export function setCard({ kicker, big, hot = false, gauge = null }) {
   $('threshold').textContent = kicker;
   const b = $('verdict');
   b.textContent = big;
-  b.className = `card-big${hot ? ' wet' : ''}`;
+  b.className = `card-big${hot ? ' wet' : ''}${big.length > 13 ? ' long' : ''}`;
   $('marker').classList.toggle('wet', hot);
   const g = $('gauge');
   if (!gauge) return (g.innerHTML = '');

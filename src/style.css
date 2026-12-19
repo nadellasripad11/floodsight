@@ -133,6 +133,7 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 .card-kicker { margin: 12px 0 6px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; opacity: 0.85; }
 .card-big { margin: 0; font-family: var(--display); font-weight: 900; font-size: 40px; line-height: 0.9; text-transform: uppercase; text-align: center; transition: color 0.4s var(--ease); }
 .card-big.wet { color: var(--danger); }
+.card-big.long { font-size: 31px; }
 
 /* pulsing address marker */
 .marker { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
@@ -256,4 +257,26 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
   .rc-src { display: none; }
   .rc-go { padding: 0 6px; font-size: 9.5px; letter-spacing: 0.06em; }
   .hero.place { font-size: clamp(44px, 4.6vw, 72px); margin-bottom: 16px; }
+}
+
+@media (max-width: 900px) { .card-big.long { font-size: 24px; } }
+
+/* phones: stacked report cards, a smaller address card, fewer margin notes */
+@media (max-width: 600px) {
+  .rcard { grid-template-columns: 1fr auto; grid-template-areas: 'num go' 'body body'; gap: 10px 12px; padding: 14px 16px; }
+  .rc-num { grid-area: num; }
+  .rc-body { grid-area: body; }
+  .rc-go { grid-area: go; align-self: start; padding: 10px 12px; }
+  .card { width: 200px; right: 10px; bottom: 10px; }
+  .card-big { font-size: 26px; }
+  .card-big.long { font-size: 21px; }
+  .js-clock { white-space: nowrap; }
+  .m-bottom span:nth-child(2), .m-bottom span:nth-child(3), .m-left, .m-right { display: none; }
+  .m-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .wordmark { font-size: 30px; }
+  .m-bottom span { white-space: nowrap; font-size: 9px; letter-spacing: 0.08em; }
+  .m-top span:not(.js-clock) { display: none; }
+  .cta { width: 88%; white-space: normal; text-align: center; font-size: 26px; line-height: 0.95; }
+  .card-top span:first-child { white-space: nowrap; }
+  .alert { font-size: 30px; white-space: normal; width: 90%; }
 }

@@ -53,6 +53,7 @@ async function survey(name, lat, lon, step = () => {}) {
   Object.assign(place, { ready: false, name, lat, lon, center: Cesium.Cartesian3.fromDegrees(lon, lat, 0), groundH: null, refH: null, enu: null });
   document.querySelectorAll('.js-coords').forEach((el) => (el.textContent = fmtCoord(lat, lon)));
   $('card-place').textContent = name;
+  $('card-place').title = name;
   step(0);
   const ground = terrainHeights(lat, lon, 0.00008, 3);
   const local = terrainHeights(lat, lon, 0.012, 13);
@@ -147,7 +148,7 @@ function fillReport(res) {
     f < 0.3
       ? 'Your door sits at the lowest ground nearby. Water that pools here reaches it first.'
       : f < 1.5
-        ? `Your door sits only ${m(f)} above the lowest ground nearby. A storm surge or heavy rain pooling there could reach it.`
+        ? `Your door sits only ${m(f)} above the lowest ground nearby. Heavy rain, a river or a storm surge pooling there could reach it.`
         : f < 8
           ? `Water pooling in the lowest ground nearby would have to rise ${m(f)} to reach your door.`
           : `Your door sits ${m(f)} above the lowest ground nearby. Rising water is unlikely to reach it; flash floods and blocked drains still can.`;
