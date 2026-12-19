@@ -89,7 +89,6 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 #globe canvas { filter: saturate(calc(0.72 - var(--storm) * 0.35)) contrast(calc(1.08 + var(--storm) * 0.1)) sepia(0.18) hue-rotate(-6deg) brightness(calc(1.04 - var(--storm) * 0.42)); }
 .cesium-viewer-bottom { left: 10px !important; bottom: 6px !important; opacity: 0.7; }
 .cesium-widget-credits { font-family: var(--mono) !important; font-size: 9px !important; color: var(--mint) !important; }
-.cesium-credit-logoContainer img { filter: brightness(10); opacity: 0.7; }
 
 .grain { position: absolute; inset: -50%; width: 200%; height: 200%; pointer-events: none; opacity: 0.13; mix-blend-mode: overlay; animation: grain 0.9s steps(4) infinite; }
 @keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } }
@@ -280,3 +279,8 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
   .card-top span:first-child { white-space: nowrap; }
   .alert { font-size: 30px; white-space: normal; width: 90%; }
 }
+
+/* keep the Google / Cesium data attribution line visible below the address card (required by Google's tiles policy) */
+.card { bottom: 44px; }
+.zoom { z-index: 4; }
+@media (max-width: 600px) { .card { bottom: 52px; } }

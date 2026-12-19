@@ -31,13 +31,17 @@ scene.backgroundColor = Cesium.Color.fromCssColorString('#c9cfc9');
 scene.skyAtmosphere.show = true;
 scene.fog.enabled = true;
 scene.fog.density = 0.00022;
-viewer.resolutionScale = Math.min(window.devicePixelRatio, 1.5);
+// ?rec renders at full Retina sharpness for screen recording (heavier on the GPU)
+export const REC = new URLSearchParams(location.search).has('rec');
+viewer.resolutionScale = REC ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1.5);
 if (import.meta.env.DEV) Object.assign(window, { __scene: scene, __viewer: viewer });
 
 export let tileset = null;
 try {
   // we geocode with the Google provider (main.js), as the tiles' terms require
-  tileset = await Cesium.createGooglePhotorealistic3DTileset({ onlyUsingWithGoogleGeocoder: true });
+  // showCreditsOnScreen: Google's Map Tiles policies require the data attributions on screen
+  // (and in any recording) whenever the photoreal tiles are visible
+  tileset = await Cesium.createGooglePhotorealistic3DTileset({ onlyUsingWithGoogleGeocoder: true }, { showCreditsOnScreen: true });
   scene.primitives.add(tileset);
 } catch (err) {
   console.error(err);
