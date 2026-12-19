@@ -40,6 +40,28 @@ const S_AT = RC + 14.37; // S-wave reaches the address
 const TOR = S_AT + 7.0; // tornado section starts
 
 export const TAKES = {
+  // ---------------- R · rainstorm at Union Station (rain-on-grid + damage) ----------------
+  R: {
+    dur: 22,
+    vo: [],
+    async setup(ctx) {
+      const { app, run, until } = ctx;
+      await surveyAddress(ctx, 'Union Station, Toronto');
+      app.enterSim('flood');
+      await run(2.5);
+      app.flood.setMode('rain');
+      await until(() => /Ready/.test(document.getElementById('verdict').textContent), 40);
+      const p = app.place;
+      document.getElementById('cta').style.visibility = 'hidden';
+      app.startOrbit(p.lat, p.lon, p.groundH, 430, -38);
+      await run(1.5, { tiles: true });
+    },
+    build(T) {
+      T.slide(0.8, 1.6, '#rain', 60, 100);
+      T.click(3.4, '#play');
+    },
+  },
+
   // ---------------- A · the hook: water reaches a real door ----------------
   A: {
     dur: 6.6,

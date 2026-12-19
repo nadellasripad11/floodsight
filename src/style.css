@@ -284,3 +284,11 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 .card { bottom: 44px; }
 .zoom { z-index: 4; }
 @media (max-width: 600px) { .card { bottom: 52px; } }
+
+/* flood source switch + damage line */
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink); }
+.seg-btn { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 8px 6px; background: none; color: var(--ink); border: 0; cursor: pointer; }
+.seg-btn + .seg-btn { border-left: 1px solid var(--ink); }
+.seg-btn.active { background: var(--ink); color: var(--mint); }
+.card-note { margin: 8px 0 0; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; opacity: 0.85; }
+.card-note:empty { display: none; }

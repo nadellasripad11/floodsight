@@ -164,7 +164,7 @@
       <div class="hazards" role="tablist" aria-label="Hazard">
         <button class="hz active" data-hazard="flood" role="tab">
           <svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>
-          <span>Flood</span><em>Bathtub model</em>
+          <span>Flood</span><em>Rise · rain</em>
         </button>
         <button class="hz" data-hazard="tornado" role="tab">
           <svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>
@@ -178,17 +178,37 @@
 
       <!-- FLOOD controls -->
       <section class="panel" data-panel="flood">
-        <div class="ctl">
+        <div class="seg" role="tablist" aria-label="Flood source">
+          <button class="seg-btn active" data-fmode="rise" role="tab">Rising water</button>
+          <button class="seg-btn" data-fmode="rain" role="tab">Rainstorm</button>
+        </div>
+        <div class="ctl fm-rise">
           <div class="ctl-row"><label for="level">Water level</label><output id="level-out">+0.0 m</output></div>
           <input id="level" type="range" min="0" max="12" step="0.1" value="0" />
         </div>
-        <div class="ctl">
+        <div class="ctl fm-rise">
           <div class="ctl-row"><label for="speed">Rise speed</label><output id="speed-out">1×</output></div>
           <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1" />
         </div>
-        <div class="ctl">
+        <div class="ctl fm-rise">
           <div class="ctl-row"><label for="clarity">Clarity</label><output id="clarity-out">30%</output></div>
           <input id="clarity" type="range" min="0" max="80" step="1" value="30" />
+        </div>
+        <div class="ctl fm-rain" hidden>
+          <div class="ctl-row"><label for="rain">Rainfall</label><output id="rain-out">60 mm/h</output></div>
+          <input id="rain" type="range" min="10" max="150" step="5" value="60" />
+        </div>
+        <div class="ctl fm-rain" hidden>
+          <div class="ctl-row"><label for="hours">Storm length</label><output id="hours-out">2 h</output></div>
+          <input id="hours" type="range" min="0.5" max="6" step="0.5" value="2" />
+        </div>
+        <div class="ctl fm-rain" hidden>
+          <div class="ctl-row"><label for="drains">Drains carry</label><output id="drains-out">25 mm/h</output></div>
+          <input id="drains" type="range" min="0" max="60" step="5" value="25" />
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="home">Home size</label><output id="home-out">1,500 ft²</output></div>
+          <input id="home" type="range" min="600" max="4000" step="100" value="1500" />
         </div>
         <div class="btns">
           <button id="play" class="tag primary">Simulate rise</button>
@@ -280,6 +300,7 @@
           <div class="card-top"><span>Your address</span><span id="card-place">—</span></div>
           <p class="card-kicker" id="threshold">No address yet</p>
           <p class="card-big" id="verdict">Choose a place</p>
+          <p class="card-note" id="card-note"></p>
           <div id="gauge" class="gauge"></div>
         </article>
 
