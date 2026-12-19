@@ -95,7 +95,7 @@ export const TAKES = {
       // S6 · the 3D twin
       T.at(55.9, () => fly(app, 28, -19, 560, 2.6));
       T.chip(56.0, 62.4, '3D city: Google Photorealistic 3D Tiles<small>Water, door marker and gauge: FloodSight</small>', topRight(), { cls: 'paper' });
-      T.at(61.9, () => app.gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' }));
+      T.at(61.9, () => { app.gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' }); });
       T.slide(62.6, 6.0, '#level', 0, 3.4);
       T.chip(65.4, 75.9, 'Bathtub model · not a forecast', topRight());
       T.hideCursor(70.5);

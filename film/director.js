@@ -240,7 +240,8 @@ window.__film = {
   async next(waitTiles = true) {
     const t = frame / fps;
     while (cueIdx < tl.cues.length && tl.cues[cueIdx][0] <= t + 1e-6) {
-      try { await tl.cues[cueIdx][1](t); } catch (e) { console.error(e); }
+      // only real promises are awaited: a GSAP tween is thenable too, and waiting on it here would freeze virtual time
+      try { const r = tl.cues[cueIdx][1](t); if (r instanceof Promise) await r; } catch (e) { console.error(e); }
       cueIdx++;
     }
     // cursor: eased moves between targets, or riding a slider thumb
