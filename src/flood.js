@@ -5,10 +5,9 @@ import { Cesium, scene, $, place, setFill, setCard, flyAround } from './core.js'
 const levelEl = $('level');
 const speedEl = $('speed');
 const clarityEl = $('clarity');
-const MAX = 12;
 const HALF_SIZE_DEG = 0.03; // water sheet ~3 km each way
 
-const S = { level: 0, playing: null, active: true };
+const S = { level: 0, playing: null, active: true, max: 12 };
 let water = null;
 let waterBase = null;
 
@@ -59,10 +58,11 @@ function render() {
   if (!S.active || !place.ready) return;
   const floodsAt = Math.max(0, place.groundH - place.refH);
   const depth = place.refH + S.level - place.groundH;
+  const step = S.max / 12;
   const gauge = {
-    labels: ['0', '', '2', '', '4', '', '6', '', '8', '', '10', '', '12 m'],
-    on: S.level > 0.02 ? Math.floor(S.level) : -1,
-    mark: Math.min(12, Math.round(floodsAt)),
+    labels: Array.from({ length: 13 }, (_, i) => (i % 2 ? '' : `${Math.round(i * step)}${i === 12 ? ' m' : ''}`)),
+    on: S.level > 0.02 ? Math.floor(S.level / step) : -1,
+    mark: Math.min(12, Math.round(floodsAt / step)),
     hot: depth > 0.02,
   };
   if (depth > 0.02) {
@@ -73,7 +73,7 @@ function render() {
 }
 
 function setLevel(v) {
-  S.level = Math.min(MAX, Math.max(0, Number(v)));
+  S.level = Math.min(S.max, Math.max(0, Number(v)));
   levelEl.value = S.level;
   setFill(levelEl);
   $('level-out').textContent = `+${S.level.toFixed(1)} m`;
@@ -107,12 +107,12 @@ clarityEl.dispatchEvent(new Event('input'));
 $('play').addEventListener('click', () => {
   if (S.playing) return cancelPlay();
   if (!place.ready) return;
-  const from = S.level >= MAX - 0.1 ? 0 : S.level;
+  const from = S.level >= S.max - 0.1 ? 0 : S.level;
   const proxy = { v: from };
   $('play').textContent = 'Pause';
   S.playing = gsap.to(proxy, {
-    v: MAX,
-    duration: (((MAX - from) / MAX) * 14) / Number(speedEl.value),
+    v: S.max,
+    duration: (((S.max - from) / S.max) * 14) / Number(speedEl.value),
     ease: 'sine.inOut',
     onUpdate: () => setLevel(proxy.v),
     onComplete: cancelPlay,
@@ -127,6 +127,9 @@ export const flood = {
   captureName: () => `flood-${S.level.toFixed(1)}m`,
   onPlace() {
     cancelPlay();
+    // the slider always reaches past the door: 12 m, or more for high ground
+    S.max = Math.max(12, Math.ceil((place.groundH - place.refH + 3) / 6) * 6);
+    levelEl.max = S.max;
     build();
     setLevel(0);
   },

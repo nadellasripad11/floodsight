@@ -1,7 +1,8 @@
 // QUAKE: replay real earthquakes near the address from the USGS catalog.
 // Shaking at the address comes from the event's real USGS ShakeMap (MMI grid);
 // P and S wavefronts sweep through the 3D city at real crustal speeds.
-import { Cesium, viewer, $, place, setFill, setCard, enuPoint, dirOf, haversineKm, bearingDeg, flyAround, shake, camera } from './core.js';
+import { gsap } from 'gsap';
+import { Cesium, viewer, $, place, setFill, setCard, enuPoint, dirOf, haversineKm, bearingDeg, flyAround, shake, screenShake, shakeSignal, camera } from './core.js';
 
 const VP = 6.0; // km/s, typical crustal P-wave speed
 const VS = 3.5; // km/s, typical crustal S-wave speed
@@ -190,6 +191,8 @@ setFill(rateEl);
 
 // ---------- wavefront curtains ----------
 const ARC = 6000; // half-length of the visible wavefront arc (m)
+const WIN = 2.5; // km either side of the address where time slows down
+const SLOW = 1 / 6; // slow motion while a wave crosses the city (it would take ~0.4 s at real speed)
 const HUD = $('quake-hud');
 const EPI = $('epi');
 
@@ -241,7 +244,7 @@ class Curtain {
     this.prim = viewer.scene.primitives.add(
       new Cesium.Primitive({
         geometryInstances: new Cesium.GeometryInstance({
-          geometry: Cesium.WallGeometry.fromConstantHeights({ positions: pos, minimumHeight: g - 20, maximumHeight: g + 420, vertexFormat: Cesium.MaterialAppearance.MaterialSupport.TEXTURED.vertexFormat }),
+          geometry: Cesium.WallGeometry.fromConstantHeights({ positions: pos, minimumHeight: g - 20, maximumHeight: g + 650, vertexFormat: Cesium.MaterialAppearance.MaterialSupport.TEXTURED.vertexFormat }),
         }),
         appearance: new Cesium.MaterialAppearance({ material: this.material, translucent: true, faceForward: true, closed: false }),
         asynchronous: false,
@@ -267,7 +270,43 @@ const sWall = new Curtain([255, 120, 70]);
 if (import.meta.env.DEV) window.__quake = { S, pWall, sWall, frontPositions, horizRadius };
 
 function near(v) {
-  return Math.abs(horizRadius(v, S.t) - S.sel.km) < ARC / 1000 + 0.5;
+  return Math.abs(horizRadius(v, S.t) - S.sel.km) < WIN;
+}
+
+// ---------- alert banner + live seismograph ----------
+const ALERT = $('alert');
+function alertMsg(html, hot = false) {
+  ALERT.innerHTML = html;
+  ALERT.classList.toggle('hot', hot);
+  gsap.killTweensOf(ALERT);
+  gsap.fromTo(ALERT, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out' });
+  gsap.to(ALERT, { opacity: 0, duration: 0.8, delay: 2.6 });
+}
+const seis = { buf: new Float32Array(240), i: 0 };
+function drawSeis() {
+  const c = $('seis');
+  if (!c) return;
+  const n = seis.buf.length;
+  seis.buf[seis.i++ % n] = shakeSignal() * 1.4 + (Math.random() - 0.5) * 1.2;
+  const g = c.getContext('2d');
+  const W = c.width;
+  const Hh = c.height;
+  g.clearRect(0, 0, W, Hh);
+  g.strokeStyle = 'rgba(226,255,204,0.18)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(0, Hh / 2);
+  g.lineTo(W, Hh / 2);
+  g.stroke();
+  g.strokeStyle = '#e2ffcc';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  for (let k = 0; k < n; k++) {
+    const v = Math.max(-Hh / 2 + 2, Math.min(Hh / 2 - 2, seis.buf[(seis.i + k) % n]));
+    const x = (k / (n - 1)) * W;
+    k ? g.lineTo(x, Hh / 2 - v) : g.moveTo(x, Hh / 2 - v);
+  }
+  g.stroke();
 }
 
 function tick(now) {
@@ -276,24 +315,37 @@ function tick(now) {
   S.last = now;
   const e = S.sel;
   const slow = near(VP) || near(VS);
-  S.t += dt * (slow ? 1 : Number(rateEl.value));
+  S.t += dt * (slow ? SLOW : Number(rateEl.value));
   const R = Math.hypot(e.km, e.depth);
   const tp = R / VP;
   const ts = R / VS;
   pWall.place(horizRadius(VP, S.t), near(VP));
   sWall.place(horizRadius(VS, S.t), near(VS));
+  const m = shakeMMI(e);
   if (!S.pDone && S.t >= tp) {
     S.pDone = true;
-    shake(0.35 + 0.15 * shakeMMI(e), 1.6);
+    screenShake(3 + 1.2 * m, 1.6 + 0.15 * m, { freq: 9, jitter: 0.75 });
+    shake(0.5 + 0.4 * m, 1.4);
+    alertMsg(`P-wave<small>The first, weaker jolt · ${(ts - tp).toFixed(1)} s until strong shaking</small>`);
   }
   if (!S.sDone && S.t >= ts) {
     S.sDone = true;
-    const m = shakeMMI(e);
-    shake(Math.max(0.4, (m - 2) * 1.6), 2 + m * 0.7);
+    S.sAt = now;
+    S.sDur = 3 + 0.6 * m + Math.max(0, e.mag - 5) * 1.2;
+    screenShake(Math.min(34, 5 + 3.2 * (m - 1)), S.sDur, { freq: 2.6, jitter: 0.35 });
+    gsap.fromTo('.flash', { opacity: m >= 6 ? 0.35 : 0.18 }, { opacity: 0, duration: 0.9, ease: 'expo.out' });
+    shake(m * 2.5, S.sDur * 0.8);
+    const words = m <= 1 ? 'Too weak to feel' : `${FELT[m - 1]} shaking`;
+    alertMsg(`S-wave · ${ROMAN[m - 1]}<small>${words} at your address</small>`, m >= 6);
   }
   const fmt = (x) => (x > 0 ? `${x.toFixed(1)} s` : 'here');
-  HUD.innerHTML = `<span>P-wave <b>${fmt(tp - S.t)}</b></span><span>S-wave <b>${fmt(ts - S.t)}</b></span><span class="${slow ? 'live' : ''}">${slow ? 'Real speed' : `${rateEl.value}× fast-forward`}</span>`;
-  if (S.t > ts + 6) return stop(true);
+  $('hud-p').textContent = fmt(tp - S.t);
+  $('hud-s').textContent = fmt(ts - S.t);
+  const mode = $('hud-mode');
+  mode.textContent = slow ? 'Slow motion 1/6×' : `${rateEl.value}× fast-forward`;
+  mode.classList.toggle('live', slow);
+  drawSeis();
+  if (S.sDone && now - S.sAt > S.sDur * 1000 + 800 && !near(VS)) return stop(true);
   requestAnimationFrame(tick);
 }
 
@@ -315,6 +367,8 @@ $('run-quake').addEventListener('click', () => {
   pWall.build();
   sWall.build();
   S.playing = true;
+  HUD.innerHTML = '<span>P-wave <b id="hud-p">—</b></span><span>S-wave <b id="hud-s">—</b></span><span id="hud-mode"></span><canvas id="seis" width="480" height="88"></canvas>';
+  seis.buf.fill(0);
   HUD.hidden = false;
   $('run-quake').textContent = 'Stop';
   // look toward the epicentre so the waves roll toward the camera
@@ -361,5 +415,7 @@ export const quake = {
     stop();
     EPI.hidden = true;
     HUD.hidden = true;
+    gsap.killTweensOf(ALERT);
+    gsap.set(ALERT, { opacity: 0 });
   },
 };

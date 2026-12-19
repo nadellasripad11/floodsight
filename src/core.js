@@ -110,6 +110,37 @@ scene.preRender.addEventListener(() => {
   camera.move(camera.up, lastShake.y);
 });
 
+// screen shake: jolts the whole 3D view inside its frame (camera moves of a few metres
+// are invisible from 2 km away). signal() is the current displacement, for seismographs.
+const globeEl = $('globe');
+let ss = null;
+let signal = 0;
+export function screenShake(amp, seconds, { freq = 3, jitter = 0.4 } = {}) {
+  if (ss && ss.amp > amp && (performance.now() - ss.t0) / 1000 < ss.seconds * 0.5) return;
+  ss = { amp, seconds, freq, jitter, t0: performance.now(), seed: Math.random() * 100 };
+}
+export const shakeSignal = () => signal;
+(function ssTick(now) {
+  if (ss) {
+    const t = (now - ss.t0) / 1000;
+    if (t > ss.seconds) {
+      ss = null;
+      signal = 0;
+      globeEl.style.transform = '';
+    } else {
+      const env = Math.min(1, t / 0.18) * (1 - t / ss.seconds) ** 1.4;
+      const w = 2 * Math.PI * ss.freq;
+      const n = () => Math.random() * 2 - 1;
+      const x = ss.amp * env * (Math.sin(w * t + ss.seed) * (1 - ss.jitter) + n() * ss.jitter);
+      const y = ss.amp * env * 0.55 * (Math.sin(w * 1.37 * t + ss.seed * 2) * (1 - ss.jitter) + n() * ss.jitter);
+      const r = ss.amp * env * 0.025 * Math.sin(w * 0.7 * t);
+      globeEl.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(3)}deg) scale(${(1 + Math.min(0.07, ss.amp * 0.003)).toFixed(4)})`;
+      signal = x;
+    }
+  }
+  requestAnimationFrame(ssTick);
+})(performance.now());
+
 // ---------- UI helpers ----------
 export function setFill(input) {
   input.style.setProperty('--fill', `${((input.value - input.min) / (input.max - input.min)) * 100}%`);

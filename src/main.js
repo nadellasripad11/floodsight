@@ -138,14 +138,19 @@ function rStep(i) {
 }
 
 function fillReport(res) {
-  // flood
+  // flood: height of the door above the lowest ground nearby (water or not)
   const f = res.floodsAt;
-  $('r-flood-num').innerHTML = `+${f.toFixed(1)} m<small>to reach your door</small>`;
+  const m = (x) => `${x >= 10 ? x.toFixed(0) : x.toFixed(1)}\u00a0m`;
+  $('r-flood-num').innerHTML = `+${m(f)}<small>${f >= 8 ? 'above low ground nearby' : 'to reach your door'}</small>`;
   $('r-flood-num').classList.toggle('hot', f < 1.5);
   $('r-flood-line').textContent =
-    f < 1.5
-      ? `Your door sits only ${f.toFixed(1)} m above the lowest water nearby. A storm surge or a spring flood could reach it.`
-      : `The local water would have to rise ${f.toFixed(1)} m before it reaches your door.`;
+    f < 0.3
+      ? 'Your door sits at the lowest ground nearby. Water that pools here reaches it first.'
+      : f < 1.5
+        ? `Your door sits only ${m(f)} above the lowest ground nearby. A storm surge or heavy rain pooling there could reach it.`
+        : f < 8
+          ? `Water pooling in the lowest ground nearby would have to rise ${m(f)} to reach your door.`
+          : `Your door sits ${m(f)} above the lowest ground nearby. Rising water is unlikely to reach it; flash floods and blocked drains still can.`;
   // quake
   const q = res.quake;
   const num = $('r-quake-num');
