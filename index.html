@@ -289,12 +289,24 @@
         <p class="wordmark">FloodSight</p>
         <p id="cta" class="cta">Pick a place to enter</p>
 
-        <div id="marker" class="marker" hidden><span></span></div>
-
-        <div class="zoom">
-          <button id="zin" aria-label="Zoom in">+</button>
-          <button id="zout" aria-label="Zoom out">−</button>
+        <div id="marker" class="marker" hidden>
+          <span class="pin-dot"></span><i class="pin-stem"></i>
+          <div class="pin-label"><b id="pin-name">Your address</b><em id="pin-val"></em></div>
         </div>
+        <button id="offpin" class="offpin" hidden aria-label="Back to your address"><i>➜</i><span>Your address · <b id="offpin-dist">—</b></span></button>
+
+        <div id="legend" class="legend" hidden></div>
+        <div id="change" class="change" hidden aria-live="polite"></div>
+
+        <div class="nav3d">
+          <button id="compass" class="compass" aria-label="Face north" title="Face north (N)"><svg viewBox="0 0 24 24" id="compass-needle"><path d="M12 2l3.2 10H8.8z" fill="#ff8a5c" /><path d="M12 22l-3.2-10h6.4z" fill="currentColor" /></svg></button>
+          <button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <button id="rotl" aria-label="Orbit left" title="Orbit left (←)">⟲</button>
+          <button id="rotr" aria-label="Orbit right" title="Orbit right (→)">⟳</button>
+          <button id="recenter" aria-label="Back to your address" title="Recenter (R)">◎</button>
+        </div>
+        <p class="keys">Drag to pan · right-drag or pinch to zoom · ctrl-drag to tilt · ← → orbit · R recenter</p>
 
         <article class="card">
           <div class="card-top"><span>Your address</span><span id="card-place">—</span></div>

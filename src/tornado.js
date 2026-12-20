@@ -50,6 +50,15 @@ const preview = ents.add({
   },
 });
 
+// path preview: the damage corridor and its core, on the ground, before the run
+const corridor = (w, color) =>
+  ents.add({
+    show: false,
+    corridor: { positions: [], width: w, classificationType: Cesium.ClassificationType.CESIUM_3D_TILE, material: Cesium.Color.fromCssColorString(color) },
+  });
+const band = corridor(500, 'rgba(255,176,112,0.22)');
+const core = corridor(175, 'rgba(255,107,74,0.3)');
+
 // ---------- the storm: ~1,500 soft billboards, simulated every frame ----------
 // Condensation funnel (trumpet-shaped, rotating counter-clockwise like a northern-hemisphere
 // tornado), a debris cloud at the base, flying debris specks, and a dark rotating wall cloud.
@@ -363,11 +372,18 @@ function updatePreview() {
   if (!place.enu) return;
   const a = trackPoint(-TRACK / 2);
   const b = trackPoint(TRACK / 2);
-  preview.polyline.positions = [enuPoint(a.e, a.n), enuPoint(b.e, b.n)];
+  const pos = [enuPoint(a.e, a.n), enuPoint(b.e, b.n)];
+  preview.polyline.positions = pos;
   preview.show = S.active;
+  band.corridor.positions = pos;
+  core.corridor.positions = pos;
+  band.corridor.width = width();
+  core.corridor.width = width() * CORE;
+  band.show = core.show = S.active && !S.running && !S.segs.length;
 }
 function onControl() {
   if (S.running) stop();
+  clearSwath(); // a new scenario: show its corridor, not the last run's damage
   syncOutputs();
   updatePreview();
   render();
@@ -406,6 +422,7 @@ $('run-tornado').addEventListener('click', () => {
   if (S.running) return stop();
   if (!place.ready) return;
   clearSwath();
+  band.show = core.show = false;
   gsap.killTweensOf(FX);
   const proxy = { s: -TRACK / 2 };
   S.s = proxy.s;
@@ -483,6 +500,7 @@ export const tornado = {
     stop();
     clearSwath();
     preview.show = false;
+    band.show = core.show = false;
   },
 };
 if (import.meta.env.DEV) window.__tornado = { P, bb, FX, get decks() { return decks; } };
