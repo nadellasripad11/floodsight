@@ -42,6 +42,16 @@ async function terrainHeights(lat, lon, radiusDeg, n) {
   return res.map((c) => c.height).filter(Number.isFinite).sort((a, b) => a - b);
 }
 const quantile = (s, q) => (s.length ? s[Math.floor(q * (s.length - 1))] : null);
+// mean sea level (egm2008 geoid, wgs84 ellipsoid height) from our worker; null if unavailable
+async function seaLevel(lat, lon) {
+  try {
+    const r = await fetch(`/api/sea-level?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`);
+    const j = r.ok ? await r.json() : null;
+    return Number.isFinite(j?.sea_m) ? j.sea_m : null;
+  } catch {
+    return null;
+  }
+}
 const fmtCoord = (lat, lon) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} | ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
 
 /**
@@ -57,10 +67,17 @@ async function survey(name, lat, lon, step = () => {}) {
   step(0);
   const ground = terrainHeights(lat, lon, 0.00008, 3);
   const local = terrainHeights(lat, lon, 0.012, 13);
+  const sea = seaLevel(lat, lon);
   const quakeP = quakeSummary(() => step(3)).catch((e) => (console.error(e), null));
   place.groundH = quantile(await ground, 0.5); // bare earth under the pin
   step(1);
-  place.refH = quantile(await local, 0.05); // local water: 5th percentile across ~2.6 km
+  // local water: 5th percentile of the ground across ~2.6 km, but never below mean sea level.
+  // the terrain's sea surface can sit 1-2 m under true sea level (checked against hurricane
+  // sandy's usgs high-water marks, see validation/), which made coastal doors look too safe.
+  // inland water (lakes, rivers) sits above sea level, so the floor leaves it alone.
+  const lowGround = quantile(await local, 0.05), seaH = await sea;
+  place.refH = lowGround == null ? null : seaH == null ? lowGround : Math.max(lowGround, seaH);
+  place.seaH = seaH;
   step(2);
   if (place.groundH == null || place.refH == null) throw new Error('no heights here');
   place.enu = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lon, lat, place.groundH));
@@ -68,7 +85,7 @@ async function survey(name, lat, lon, step = () => {}) {
   Object.values(HAZARDS).forEach((h) => h.onPlace());
   const q = await quakeP;
   step(4);
-  return { floodsAt: Math.max(0, place.groundH - place.refH), quake: q };
+  return { floodsAt: Math.max(0, place.groundH - place.refH), atSea: place.seaH != null && place.refH === place.seaH, quake: q };
 }
 
 // ---------- camera: slow orbit (intro) and fly-in ----------
@@ -140,19 +157,22 @@ function rStep(i) {
 }
 
 function fillReport(res) {
-  // flood: height of the door above the lowest ground nearby (water or not)
+  // flood: height of the door above the local water level (lowest ground nearby, or sea level on a coast)
   const f = res.floodsAt;
   const m = (x) => `${x >= 10 ? x.toFixed(0) : x.toFixed(1)}\u00a0m`;
-  $('r-flood-num').innerHTML = `+${m(f)}<small>${f >= 8 ? 'above low ground nearby' : 'to reach your door'}</small>`;
+  const ref = res.atSea ? 'sea level' : 'the lowest ground nearby';
+  $('r-flood-num').innerHTML = `+${m(f)}<small>${f >= 8 ? (res.atSea ? 'above sea level' : 'above low ground nearby') : 'to reach your door'}</small>`;
   $('r-flood-num').classList.toggle('hot', f < 1.5);
   $('r-flood-line').textContent =
     f < 0.3
-      ? 'Your door sits at the lowest ground nearby. Water that pools here reaches it first.'
+      ? `Your door sits at ${ref}. Water that pools here reaches it first.`
       : f < 1.5
-        ? `Your door sits only ${m(f)} above the lowest ground nearby. Heavy rain, a river or a storm surge pooling there could reach it.`
+        ? `Your door sits only ${m(f)} above ${ref}. Heavy rain, a river or a storm surge could reach it.`
         : f < 8
-          ? `Water pooling in the lowest ground nearby would have to rise ${m(f)} to reach your door.`
-          : `Your door sits ${m(f)} above the lowest ground nearby. Rising water is unlikely to reach it; flash floods and blocked drains still can.`;
+          ? res.atSea
+            ? `A storm surge would have to reach ${m(f)} above sea level to get to your door.`
+            : `Water pooling in the lowest ground nearby would have to rise ${m(f)} to reach your door.`
+          : `Your door sits ${m(f)} above ${ref}. Rising water is unlikely to reach it; flash floods and blocked drains still can.`;
   // quake
   const q = res.quake;
   const num = $('r-quake-num');

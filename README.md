@@ -31,10 +31,30 @@ npm run dev
 ## How it works
 
 - **3D city:** Google Photorealistic 3D Tiles streamed through Cesium ion, rendered with CesiumJS.
-- **Heights:** Cesium World Terrain (bare-earth elevation, same WGS84 ellipsoid as the tiles). Ground at your address = terrain under the pin; local water level = 5th percentile of terrain across ~2.6 km.
+- **Heights:** Cesium World Terrain (bare-earth elevation, same WGS84 ellipsoid as the tiles). Ground at your address = terrain under the pin; local water level = 5th percentile of terrain across ~2.6 km, but never below mean sea level (EGM2008 geoid, looked up by the worker's `/api/sea-level` route from GeographicLib). On a coast that floor is sea level; inland lakes and rivers sit above it and are unaffected.
 - **Water (rising):** a flat animated water sheet lifted to `local water + level`. This is a "bathtub" model: no flow, and not an official forecast.
 - **Water (rainstorm):** a simplified rain-on-grid model. A 101 × 101 grid of 12 m cells (Cesium World Terrain) gets `rainfall − drain capacity` every simulated minute; water then moves to lower neighbouring cells (4 damped sweeps a minute) and leaves the grid at open water and at the grid's edge. Two hours of storm runs in about 75 ms. Depths are drawn as a classification layer on the photoreal tiles (ground and the foot of walls, not roofs).
 - **Damage:** Huizinga, de Moel & Szewczyk (2017), *Global flood depth-damage functions*, EU Joint Research Centre JRC105688: Table 3-4 (North America residential depth-damage curve, based on FEMA HAZUS) and Table 3-22 (USA residential maximum damage, 788 €/m², 2010 prices, structure + contents), converted at the 2010 average rate of 1.3257 $/€. Damage = curve(depth at door) × maximum damage × floor area. The curve is above zero at zero depth because HAZUS includes homes with basements.
+
+### Checked against Hurricane Sandy
+
+`validation/` tests the flood numbers against independent measurements: 403 high-water marks that USGS surveyed after Hurricane Sandy (2012), from the Short-Term Network (event 24). 245 of them, around Long Island Sound and southern New England, record how deep the water stood above the ground. 158 are in New York City and record only the water level.
+
+For each mark, `run-in-browser.js` repeats exactly what the app's survey does (same terrain, same sampling), and `analyze.mjs` compares the predicted depth with what USGS measured.
+
+| | before this test | now |
+|---|---|---|
+| median depth error (245 marks) | 1.00 m | **0.34 m** |
+| median bias | −0.48 m | **−0.01 m** |
+| within 1 m of the measured depth | 50% | **79%** |
+| NYC marks predicted underwater (all 158 were) | 20% | **78%** |
+| NYC marks predicted underwater or within 0.5 m | 45% | **92%** |
+
+The test found a bug. The terrain itself was accurate, but the old "local water level" (the lowest nearby ground) sat 1–2 m below true sea level along these coasts, so coastal doors looked safer than they were. Lower Manhattan's survey said water had to rise 4.1 m to reach the door; Sandy's 23 high-water marks there have a median water level of 3.4 m, and the area flooded. With the sea-level floor it now says 2.4 m.
+
+Limits of the test: it covers one coastal storm surge, and it checks heights, not water movement. The rainstorm model has no ground truth here. Mean sea level and NAVD88 differ by up to ~0.2 m along this coast, and high-water-mark quality ranges from ±1.5 cm to ±12 cm. The sea-level grid used in the analysis is interpolated from 0.5° EGM2008 samples.
+
+Re-run: `node validation/fetch-sandy.mjs`, then run `validation/run-in-browser.js` in the dev page and save its `[id, ground, ref]` rows as `validation/measured.json`, then `node validation/analyze.mjs` (add `old` or `sea` for the other references).
 
 ### Limits, stated plainly
 
@@ -45,7 +65,7 @@ npm run dev
 
 ## Credits and tools
 
-CesiumJS, Cesium ion, Google Photorealistic 3D Tiles, Cesium World Terrain, USGS Earthquake Catalog and ShakeMap (earthquake.usgs.gov), JRC global flood depth-damage functions (Huizinga et al., 2017), NWS Enhanced Fujita scale, GSAP, Vite, Big Shoulders Display and DM Mono (Google Fonts). Visual direction inspired by the San Rita studio site and the SHIFT LINK media-façade simulator. Built with help from Claude Code (AI coding assistant).
+CesiumJS, Cesium ion, Google Photorealistic 3D Tiles, Cesium World Terrain, USGS Earthquake Catalog and ShakeMap (earthquake.usgs.gov), USGS Short-Term Network high-water marks (Hurricane Sandy), EGM2008 geoid via GeographicLib GeoidEval, JRC global flood depth-damage functions (Huizinga et al., 2017), NWS Enhanced Fujita scale, GSAP, Vite, Big Shoulders Display and DM Mono (Google Fonts). Visual direction inspired by the San Rita studio site and the SHIFT LINK media-façade simulator. Built with help from Claude Code (AI coding assistant).
 
 ## Deploy
 
