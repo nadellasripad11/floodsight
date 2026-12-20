@@ -121,9 +121,9 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 .cta { position: absolute; left: 50%; top: 50%; z-index: 2; margin: 0; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 800; font-size: clamp(36px, 4.4vw, 64px); letter-spacing: 0.01em; text-transform: uppercase; color: var(--mint); white-space: nowrap; text-shadow: 0 2px 24px rgba(20, 25, 18, 0.55); pointer-events: none; }
 
 /* zoom */
-.zoom { position: absolute; right: 18px; top: 50%; z-index: 4; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; }
-.zoom button { width: 38px; height: 38px; background: var(--ink); color: var(--paper); font-size: 20px; line-height: 1; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); transition: background 0.2s var(--ease), color 0.2s var(--ease); }
-.zoom button:hover { background: var(--mint); color: var(--ink); }
+.nav3d { position: absolute; right: 18px; top: 50%; z-index: 4; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; }
+.nav3d button { width: 38px; height: 38px; background: var(--ink); color: var(--paper); font-size: 20px; line-height: 1; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.nav3d button:hover { background: var(--mint); color: var(--ink); }
 
 /* address card */
 .card { position: absolute; right: 18px; bottom: 18px; z-index: 4; width: 250px; padding: 12px 14px 14px; background: var(--ink); color: var(--mint); clip-path: var(--notch); }
@@ -135,11 +135,6 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 .card-big.long { font-size: 31px; }
 
 /* pulsing address marker */
-.marker { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.marker span, .marker::before { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; }
-.marker span { background: var(--ink); box-shadow: 0 0 0 3px var(--mint), 0 0 0 4.5px var(--ink); }
-.marker::before { content: ''; border: 1.5px solid var(--mint); animation: ping 2.2s var(--ease) infinite; }
-.marker.wet span { background: var(--danger); }
 @keyframes ping { from { transform: scale(1); opacity: 1; } to { transform: scale(3.4); opacity: 0; } }
 
 /* loader */
@@ -156,7 +151,9 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
   .sheet { order: -1; --mx: 26px; --my: 30px; }
   .m-left, .m-right { display: none; }
   .wordmark { font-size: 40px; }
-  .zoom { top: 18px; transform: none; flex-direction: row; }
+  .nav3d { top: 18px; transform: none; flex-direction: row; }
+  .keys { display: none; }
+  .legend { top: auto; bottom: 150px; }
   .card { width: 210px; right: 12px; bottom: 12px; }
   .card-big { font-size: 30px; }
   .cta { font-size: 30px; top: 40%; }
@@ -282,7 +279,7 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 
 /* keep the Google / Cesium data attribution line visible below the address card (required by Google's tiles policy) */
 .card { bottom: 44px; }
-.zoom { z-index: 4; }
+.nav3d { z-index: 4; }
 @media (max-width: 600px) { .card { bottom: 52px; } }
 
 /* flood source switch + damage line */
@@ -292,3 +289,52 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 16px; border: 0; bo
 .seg-btn.active { background: var(--ink); color: var(--mint); }
 .card-note { margin: 8px 0 0; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; opacity: 0.85; }
 .card-note:empty { display: none; }
+
+/* ================= 3D UX: address pin, off-screen pointer, nav, legend, change strip ================= */
+.marker { position: absolute; z-index: 3; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.pin-dot, .marker::before { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; }
+.pin-dot { background: var(--ink); box-shadow: 0 0 0 3px var(--mint), 0 0 0 4.5px var(--ink); }
+.marker::before { content: ''; border: 1.5px solid var(--mint); animation: ping 2.2s var(--ease) infinite; }
+.pin-stem { position: absolute; left: -1px; bottom: 8px; width: 2px; height: 46px; background: linear-gradient(var(--ink), rgba(45, 51, 41, 0.2)); }
+.pin-label { position: absolute; left: 0; bottom: 52px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 5px 9px 6px; background: var(--ink); color: var(--mint); white-space: nowrap; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.pin-label b { font-size: 9px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.pin-label em { font-style: normal; font-family: var(--display); font-weight: 900; font-size: 19px; line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
+.pin-label em:empty { display: none; }
+.marker.wet .pin-dot { background: var(--danger); }
+.marker.wet .pin-label em { color: var(--danger); }
+@keyframes ping { from { transform: scale(1); opacity: 1; } to { transform: scale(3.4); opacity: 0; } }
+
+.offpin { position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; translate: -50% -50%; padding: 7px 11px; background: var(--ink); color: var(--mint); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.offpin i { font-style: normal; font-size: 15px; display: inline-block; }
+.offpin b { font-weight: 400; opacity: 0.7; }
+.offpin:hover { background: var(--mint); color: var(--ink); }
+
+.nav3d #compass { color: var(--paper); }
+.nav3d #compass svg { width: 20px; height: 20px; display: block; margin: auto; transition: none; }
+.keys { position: absolute; right: 18px; top: 24px; z-index: 3; margin: 0; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mint); opacity: 0.75; text-shadow: 0 1px 6px rgba(20, 25, 18, 0.6); pointer-events: none; white-space: nowrap; display: none; }
+
+.legend { position: absolute; left: 26px; top: 100px; z-index: 3; width: 220px; padding: 10px 12px 11px; background: rgba(45, 51, 41, 0.86); backdrop-filter: blur(4px); color: var(--mint); font-size: 10px; letter-spacing: 0.06em; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+.lg-badge { margin: 0 0 8px; padding-bottom: 7px; border-bottom: 1px solid rgba(226, 255, 204, 0.22); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; }
+.legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.legend li { display: flex; align-items: center; gap: 9px; line-height: 1.25; }
+.legend li i { flex: none; width: 20px; height: 11px; }
+.lg-swatch { background: var(--c); }
+.lg-swatch.hot { height: 4px !important; }
+.lg-line { height: 3px !important; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.lg-dash { height: 0 !important; border-top: 2px dashed var(--c); }
+.lg-pin { position: relative; }
+.lg-pin::before { content: ''; position: absolute; left: 5px; top: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--mint); }
+.lg-arrow::before { content: '➜'; font-style: normal; font-size: 13px; line-height: 11px; }
+.lg-note { width: 20px; }
+.lg-ramp { height: 10px; margin: 2px 0 3px; }
+.lg-ramp-scale { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 9px; opacity: 0.8; }
+
+.change { position: absolute; left: 50%; top: 74px; z-index: 4; transform: translateX(-50%); display: flex; gap: 2px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+.change span { padding: 8px 12px; background: var(--ink); color: var(--mint); }
+.change span:first-child { background: var(--mint); color: var(--ink); }
+.change b { font-family: var(--display); font-weight: 900; font-size: 17px; letter-spacing: 0.02em; margin-left: 5px; }
+.change b.hot { color: var(--danger); }
+.change em { font-style: normal; opacity: 0.6; margin: 0 4px; }
+#verdict { transform-origin: center; }
+@media (min-width: 1200px) { .keys { display: block; } }
+@media (max-width: 900px) { .change { top: 64px; } .legend { width: 190px; left: 12px; } }

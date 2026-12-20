@@ -3,6 +3,7 @@ import { Cesium, viewer, scene, camera, tileset, $, sleep, place, cardNoPlace, t
 import { flood } from './flood.js';
 import { tornado } from './tornado.js';
 import { quake, quakeSummary, ROMAN, FELT } from './quake.js';
+import { smoothZoom, orbitBy, faceNorth, updatePin, setLegend, showRing, announceChange } from './ux.js';
 
 const PRESETS = {
   toronto: { name: 'Toronto Waterfront', lat: 43.6406, lon: -79.3763 },
@@ -52,6 +53,7 @@ async function survey(name, lat, lon, step = () => {}) {
   document.querySelectorAll('.js-coords').forEach((el) => (el.textContent = fmtCoord(lat, lon)));
   $('card-place').textContent = name;
   $('card-place').title = name;
+  $('pin-name').textContent = name;
   step(0);
   const ground = terrainHeights(lat, lon, 0.00008, 3);
   const local = terrainHeights(lat, lon, 0.012, 13);
@@ -117,6 +119,7 @@ function showScreen(name) {
     $('intro').hidden = false;
     gsap.fromTo('#intro', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.1, ease: 'expo.inOut', onComplete: () => ($('sim').hidden = true) });
     hazard.deactivate();
+    showRing(false);
     if (place.ready) startOrbit(place.lat, place.lon, place.groundH, 1700, -30);
   }
 }
@@ -219,6 +222,8 @@ function enterSim(id = hazard.id) {
   if (!place.ready) return;
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
   showScreen('sim');
+  showRing(true);
+  setLegend(legendKey());
   if (id !== hazard.id) switchHazard(id);
   else {
     hazard.activate();
@@ -278,6 +283,7 @@ function switchHazard(id) {
   setWheelZoom(hazard.zoomWithWheel);
   if (!place.ready) cardNoPlace();
   hazard.activate();
+  setLegend(legendKey());
   if (place.ready) {
     hazard.view(1.6);
     setCta(hazard.cta);
@@ -311,12 +317,48 @@ document.querySelectorAll('.panel .tag.primary').forEach((b) =>
 // ---------- zoom, angle, capture ----------
 function zoom(dir) {
   stopOrbit();
-  const h = Cesium.Cartographic.fromCartesian(camera.position).height;
-  const amount = Math.max(60, Math.abs(h) * 0.35);
-  dir > 0 ? camera.zoomIn(amount) : camera.zoomOut(amount);
+  smoothZoom(dir);
 }
+const legendKey = () => (hazard === flood ? flood.mode : hazard.id);
+const recenter = () => place.ready && hazard.view(1.2);
 $('zin').addEventListener('click', () => zoom(1));
 $('zout').addEventListener('click', () => zoom(-1));
+$('rotl').addEventListener('click', () => orbitBy(-30));
+$('rotr').addEventListener('click', () => orbitBy(30));
+$('recenter').addEventListener('click', recenter);
+$('offpin').addEventListener('click', recenter);
+$('compass').addEventListener('click', faceNorth);
+// keyboard: arrows orbit / tilt around the address, +/- zoom, R recenter, N north
+window.addEventListener('keydown', (e) => {
+  if (screen !== 'sim' || !place.ready || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const k = e.key;
+  const act = { ArrowLeft: () => orbitBy(-15, 0, 0.35), ArrowRight: () => orbitBy(15, 0, 0.35), ArrowUp: () => orbitBy(0, -8, 0.35), ArrowDown: () => orbitBy(0, 8, 0.35),
+    '+': () => zoom(1), '=': () => zoom(1), '-': () => zoom(-1), _: () => zoom(-1), r: recenter, R: recenter, n: faceNorth, N: faceNorth }[k];
+  if (!act) return;
+  e.preventDefault();
+  act();
+});
+
+// every scenario control: when you let go, say what changed and how the result moved
+let before = null;
+document.querySelectorAll('.panel input[type=range]').forEach((inp) => {
+  const grab = () => (before ??= { text: $('verdict').textContent });
+  inp.addEventListener('pointerdown', grab);
+  inp.addEventListener('keydown', grab);
+  inp.addEventListener('change', () => {
+    if (!ctaGone) (ctaGone = true), gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' });
+    const b = /…|run the|choose/i.test(before?.text || '') ? null : before?.text; // only compare real results
+    before = null;
+    setTimeout(() => {
+      if (screen !== 'sim' || !place.ready) return;
+      const label = inp.closest('.ctl')?.querySelector('label')?.textContent || '';
+      const value = $(`${inp.id}-out`)?.textContent || inp.value;
+      announceChange(label, value, b, $('verdict').textContent, $('verdict').classList.contains('wet'));
+    }, 140);
+  });
+});
+document.querySelectorAll('[data-fmode]').forEach((b) => b.addEventListener('click', () => setLegend(legendKey())));
 document.querySelectorAll('.btn-angle').forEach((b) => b.addEventListener('click', () => hazard.view(2)));
 document.querySelectorAll('.btn-capture').forEach((b) =>
   b.addEventListener('click', () => {
@@ -338,12 +380,7 @@ setInterval(() => {
 
 let lastScale = 0;
 scene.postRender.addEventListener(() => {
-  const m = $('marker');
-  if (place.ready && screen === 'sim') {
-    const p = toWindow(scene, Cesium.Cartesian3.fromDegrees(place.lon, place.lat, place.groundH + 2));
-    m.hidden = !p;
-    if (p) m.style.transform = `translate(${p.x}px, ${p.y}px)`;
-  }
+  updatePin(place.ready && screen === 'sim' && $('loader').hidden);
   const now = performance.now();
   if (now - lastScale < 250 || screen !== 'sim') return;
   lastScale = now;
@@ -402,6 +439,7 @@ async function goTo(name, lat, lon, presetKey) {
     fillReport(res); // keep the survey report in sync for "← Survey report"
     $('r-place').textContent = name;
     hazard.activate();
+    showRing(true);
     hideLoader();
     ctaGone = false;
     if (hazard !== flood) hazard.view(1.8);

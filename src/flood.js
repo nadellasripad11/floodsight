@@ -1,6 +1,7 @@
 // FLOOD: a flat "bathtub" water sheet lifted above the local water level.
 import { gsap } from 'gsap';
 import { Cesium, scene, $, place, setFill, setCard, flyAround, compass } from './core.js';
+import { setLegend } from './ux.js';
 import { loadGrid, simulate, readout, buildLayer, dropLayer, setLayerVisible, paint, damageUSD, fmtUSD, N } from './rain.js';
 
 const levelEl = $('level');
@@ -13,6 +14,7 @@ const R = { grid: null, loading: null, run: null, key: '', t: 1, w: new Float32A
 const homeEl = $('home');
 const sqft = () => Number(homeEl.value);
 const damageNote = (depth) => (depth > 0.02 ? `≈ ${fmtUSD(damageUSD(depth, sqft()))} damage · ${sqft().toLocaleString()} ft² home` : '');
+const wheelLevel = { v: 0, to: 0 };
 let water = null;
 let waterBase = null;
 
@@ -182,6 +184,17 @@ async function rainSettingsChanged() {
   showAt(R.run.rainMinutes / R.run.total); // peak: the moment the rain stops
 }
 rainEls.forEach((el) => el.addEventListener('input', rainSettingsChanged));
+// let go of a storm slider: replay the storm quickly up to its peak so you see the water spread
+rainEls.forEach((el) =>
+  el.addEventListener('change', async () => {
+    if (S.mode !== 'rain' || !place.ready || !(await ensureGrid())) return;
+    cancelPlay();
+    ensureRun();
+    const peak = R.run.rainMinutes / R.run.total;
+    const proxy = { t: 0 };
+    S.playing = gsap.to(proxy, { t: peak, duration: 1.6, ease: 'power2.out', onUpdate: () => showAt(proxy.t), onComplete: () => (S.playing = null) });
+  }),
+);
 // the water layer becomes drawable a frame after it is built: paint whatever was waiting
 scene.postRender.addEventListener(() => {
   if (R.dirty && R.run && S.mode === 'rain') R.dirty = !paint(R.w);
@@ -200,6 +213,7 @@ function setMode(mode) {
   const cta = $('cta');
   if (cta) cta.textContent = flood.cta;
   applyVisibility();
+  if (S.active) setLegend(mode);
   if (mode === 'rain' && place.ready) {
     render();
     ensureGrid().then((g) => {
@@ -285,7 +299,10 @@ export const flood = {
   wheel(deltaY) {
     if (!place.ready || S.mode === 'rain') return false;
     cancelPlay();
-    setLevel(S.level - deltaY * 0.006);
+    // ease toward the wheel's target instead of jumping, so the water glides
+    if (!gsap.isTweening(wheelLevel)) wheelLevel.v = wheelLevel.to = S.level;
+    wheelLevel.to = Math.min(S.max, Math.max(0, wheelLevel.to - deltaY * 0.006));
+    gsap.to(wheelLevel, { v: wheelLevel.to, duration: 0.45, ease: 'power2.out', overwrite: true, onUpdate: () => setLevel(wheelLevel.v) });
     return true;
   },
 };

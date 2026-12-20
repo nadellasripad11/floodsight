@@ -181,6 +181,7 @@ export function setCard({ kicker, big, hot = false, gauge = null, note = '' }) {
   b.textContent = big;
   b.className = `card-big${hot ? ' wet' : ''}${big.length > 13 ? ' long' : ''}`;
   $('marker').classList.toggle('wet', hot);
+  $('pin-val').textContent = big === 'Choose a place' ? '' : big;
   const g = $('gauge');
   if (!gauge) return (g.innerHTML = '');
   const segs = gauge.labels
