@@ -70,7 +70,8 @@ export const place = {
   lon: null,
   center: null, // Cartesian3 on the ellipsoid
   groundH: null, // bare-earth ellipsoid height at the address
-  refH: null, // local water level (ellipsoid height)
+  refH: null, // local water level (ellipsoid height), never below mean sea level
+  seaH: null, // mean sea level here (egm2008), or null if the lookup failed
   enu: null, // east-north-up frame at the ground under the address
 };
 if (import.meta.env.DEV) window.__place = place;
