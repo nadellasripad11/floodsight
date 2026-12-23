@@ -16,25 +16,34 @@
     <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body data-hazard="flood">
     <!-- shared film-grain filter (kept out of any display:none subtree) -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
     </svg>
 
+    <!-- ============ TOP BAR: one hazard at a time, on every screen ============ -->
+    <header class="topbar">
+      <button id="to-landing" class="tb-brand">FloodSight</button>
+      <nav class="tb-tabs" role="tablist" aria-label="Hazard">
+        <button class="hz active" data-hazard="flood" role="tab" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg><span>Flood</span></button>
+        <button class="hz" data-hazard="quake" role="tab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg><span>Quake</span></button>
+        <button class="hz" data-hazard="tornado" role="tab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg><span>Tornado</span></button>
+      </nav>
+      <span class="micro tb-note">A hazard survey for any street</span>
+    </header>
+
     <!-- ============ LANDING + SURVEY REPORT ============ -->
     <section id="intro" class="intro">
       <div class="intro-left">
-        <header class="intro-top">
-          <button id="to-landing" class="kicker brand-btn">The FloodSight Atlas</button>
-          <span class="micro">A hazard survey for any street</span>
-        </header>
-
         <!-- LANDING -->
         <div id="landing" class="intro-body">
-          <p class="eyebrow">Flood · Tornado · Quake</p>
-          <h1 class="hero">What's coming<br />for your street?</h1>
-          <p class="lede">Type an address. See how high the water must rise to reach your door, how hard real quakes shook it, and a 3D twin of your street.</p>
+          <h1 class="hero" data-for="flood">Will your<br />street flood?</h1>
+          <p class="lede" data-for="flood">Type an address. See how high the water must rise to reach your door, what it could cost, and a 3D twin of your street going under.</p>
+          <h1 class="hero" data-for="quake" hidden>How hard did<br />it shake?</h1>
+          <p class="lede" data-for="quake" hidden>Type an address. See how hard real quakes shook it, from USGS records, then replay the waves crossing your street in 3D.</p>
+          <h1 class="hero" data-for="tornado" hidden>What if one<br />hit here?</h1>
+          <p class="lede" data-for="tornado" hidden>Type an address. Send an EF0 to EF5 tornado across a 3D twin of your street and see if your door is in its path.</p>
           <form id="hero-search" class="search big" autocomplete="off">
             <svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
             <input id="hero-q" type="text" placeholder="Type your address" aria-label="Your address" />
@@ -48,9 +57,10 @@
             <button class="chip" data-preset="nyc">Lower Manhattan</button>
           </div>
           <div class="facts">
-            <a href="https://agents.floodsmart.gov/sites/default/files/media/document/2025-07/fema-nfip-just-one-inch-of-floodwater-flyer-06-2023.pdf" target="_blank" rel="noopener"><b>$25K</b><span>up to, from one inch of floodwater · FEMA</span></a>
-            <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/" target="_blank" rel="noopener"><b>1,200</b><span>U.S. tornadoes in a typical year · NOAA</span></a>
-            <a href="https://www.usgs.gov/news/nearly-half-americans-exposed-potentially-damaging-earthquakes" target="_blank" rel="noopener"><b>143M</b><span>Americans in damaging-quake zones · USGS</span></a>
+            <a data-for="flood" href="https://agents.floodsmart.gov/sites/default/files/media/document/2025-07/fema-nfip-just-one-inch-of-floodwater-flyer-06-2023.pdf" target="_blank" rel="noopener"><b>$25K</b><span>up to, from one inch of floodwater · FEMA</span></a>
+            <div data-for="flood"><b>0.34 m</b><span>median depth error against 245 Hurricane Sandy flood marks · USGS</span></div>
+            <a data-for="tornado" hidden href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/" target="_blank" rel="noopener"><b>1,200</b><span>U.S. tornadoes in a typical year · NOAA</span></a>
+            <a data-for="quake" hidden href="https://www.usgs.gov/news/nearly-half-americans-exposed-potentially-damaging-earthquakes" target="_blank" rel="noopener"><b>143M</b><span>Americans in damaging-quake zones · USGS</span></a>
           </div>
         </div>
 
@@ -71,37 +81,34 @@
           </div>
 
           <div id="r-results" class="results" hidden>
-            <article class="rcard">
+            <article class="rcard" data-for="flood">
               <p class="rc-num" id="r-flood-num">—</p>
               <div class="rc-body">
                 <p class="rc-h"><svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>Flood</p>
                 <p class="rc-line" id="r-flood-line"></p>
                 <p class="rc-src">Bare earth under your door vs. the lowest ground within ~1.3 km, never below sea level (EGM2008) · Cesium World Terrain · checked against Sandy</p>
               </div>
-              <button class="rc-go" data-go="flood">Simulate →</button>
             </article>
-            <article class="rcard">
+            <article class="rcard" data-for="quake" hidden>
               <p class="rc-num" id="r-quake-num">—</p>
               <div class="rc-body">
                 <p class="rc-h"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>Quake</p>
                 <p class="rc-line" id="r-quake-line"></p>
                 <p class="rc-src" id="r-quake-src">USGS earthquake catalog + ShakeMap</p>
               </div>
-              <button class="rc-go" data-go="quake">Replay →</button>
             </article>
-            <article class="rcard">
+            <article class="rcard" data-for="tornado" hidden>
               <p class="rc-num">EF?<small>What-if scenario</small></p>
               <div class="rc-body">
                 <p class="rc-h"><svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>Tornado</p>
                 <p class="rc-line">No live tornado-record check yet. Send an EF0–EF5 storm across your street and see if your door is in the path.</p>
                 <p class="rc-src">Scenario · NWS Enhanced Fujita scale</p>
               </div>
-              <button class="rc-go" data-go="tornado">Run it →</button>
             </article>
           </div>
 
           <div id="r-actions" class="r-actions" hidden>
-            <button id="enter-sim" class="tag primary">Enter the 3D simulation →</button>
+            <button id="enter-sim" class="tag primary">Simulate the flood →</button>
             <button id="new-address" class="tag">New address</button>
           </div>
         </div>
@@ -160,21 +167,6 @@
           <span>Lower Manhattan</span>
         </button>
       </nav>
-
-      <div class="hazards" role="tablist" aria-label="Hazard">
-        <button class="hz active" data-hazard="flood" role="tab">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2" /></svg>
-          <span>Flood</span><em>Rise · rain</em>
-        </button>
-        <button class="hz" data-hazard="tornado" role="tab">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M8 12h10M10 16h6M12 20h2" /></svg>
-          <span>Tornado</span><em>Scenario</em>
-        </button>
-        <button class="hz" data-hazard="quake" role="tab">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M2 12h4l2-6 3 12 3-9 2 5 2-2h4" /></svg>
-          <span>Quake</span><em>USGS live</em>
-        </button>
-      </div>
 
       <!-- FLOOD controls -->
       <section class="panel" data-panel="flood">
@@ -286,7 +278,6 @@
         <div class="globe-slot" id="slot-sim"></div>
         <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#noise)" /></svg>
 
-        <p class="wordmark">FloodSight</p>
         <p id="cta" class="cta">Pick a place to enter</p>
 
         <div id="marker" class="marker" hidden>

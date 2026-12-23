@@ -125,8 +125,8 @@ export const TAKES = {
       T.box(46.2, 50.4, '#r-flood-num', 8);
       T.box(50.6, 54.0, '.rcard .rc-src', 5);
       T.chip(46.2, 54.0, 'Real data: flood + quake · Scenario: tornado', topRight(), { cls: 'paper' });
-      T.cursor(52.6, 1.3, '.rc-go[data-go="flood"]');
-      T.click(54.4, '.rc-go[data-go="flood"]');
+      T.cursor(52.6, 1.3, '#enter-sim');
+      T.click(54.4, '#enter-sim');
       // S6 · the 3D twin
       T.at(55.9, () => fly(app, 28, -19, 560, 2.6));
       T.chip(56.0, 62.4, '3D city: Google Photorealistic 3D Tiles<small>Water, door marker and gauge: FloodSight</small>', topRight(), { cls: 'paper' });

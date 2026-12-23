@@ -125,12 +125,16 @@ function flyTo(lat, lon, range = 1250, duration = 3.2) {
 function showScreen(name) {
   if (name === screen) return;
   screen = name;
+  gsap.killTweensOf('#intro'); // a half-finished wipe must not hide the screen we're going to
   if (name === 'sim') {
     stopOrbit();
     $('slot-sim').appendChild($('globe'));
     $('sim').hidden = false;
     gsap.to('#intro', { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut', onComplete: () => ($('intro').hidden = true) });
-    gsap.from(['.side > *', '.card', '.zoom'], { y: 18, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.04, delay: 0.5 });
+    const parts = ['.side > *', '.card', '.legend'];
+    gsap.killTweensOf(parts.join(','));
+    // fromTo, not from: re-entering mid-animation would otherwise lock in a half-faded state
+    gsap.fromTo(parts, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.04, delay: 0.5, clearProps: 'transform,opacity' });
   } else {
     $('slot-intro').appendChild($('globe'));
     $('intro').hidden = false;
@@ -227,7 +231,7 @@ async function runSurvey(name, lat, lon) {
     gsap.to('#r-loader', { opacity: 0, height: 0, paddingTop: 0, duration: 0.5, ease: 'expo.inOut', onComplete: () => ($('r-loader').hidden = true, gsap.set('#r-loader', { clearProps: 'all' })) });
     $('r-results').hidden = false;
     $('r-actions').hidden = false;
-    gsap.fromTo('.rcard', { x: -30, opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { x: 0, opacity: 1, clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'expo.out', stagger: 0.12, delay: 0.2 });
+    gsap.fromTo('.rcard:not([hidden])', { x: -30, opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { x: 0, opacity: 1, clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'expo.out', stagger: 0.12, delay: 0.2 });
     gsap.fromTo('#r-actions', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'expo.out', delay: 0.6 });
   } catch (e) {
     console.error(e);
@@ -272,12 +276,15 @@ document.querySelectorAll('.chip').forEach((b) =>
   }),
 );
 $('enter-sim').addEventListener('click', () => enterSim());
-document.querySelectorAll('.rc-go').forEach((b) => b.addEventListener('click', () => enterSim(b.dataset.go)));
 $('new-address').addEventListener('click', () => {
   showIntroPanel('landing');
   $('hero-q').focus();
 });
-$('to-landing').addEventListener('click', () => !busy && showIntroPanel('landing'));
+$('to-landing').addEventListener('click', () => {
+  if (busy) return;
+  showScreen('intro');
+  showIntroPanel('landing');
+});
 $('to-report').addEventListener('click', () => {
   showScreen('intro');
   showIntroPanel(place.ready ? 'report' : 'landing');
@@ -290,17 +297,35 @@ function setCta(text) {
   gsap.killTweensOf(cta);
   gsap.fromTo(cta, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', delay: 0.4 });
 }
-function switchHazard(id) {
-  if (HAZARDS[id] === hazard) return;
-  hazard.deactivate();
+const ENTER = { flood: 'Simulate the flood →', quake: 'Replay the quake →', tornado: 'Run the tornado →' };
+/** Point the whole app (tabs, colour, landing copy, report card, controls) at one hazard. */
+function setHazard(id) {
   hazard = HAZARDS[id];
-  document.querySelectorAll('.hz').forEach((b) => b.classList.toggle('active', b.dataset.hazard === id));
+  document.body.dataset.hazard = id;
+  document.querySelectorAll('.hz').forEach((b) => {
+    b.classList.toggle('active', b.dataset.hazard === id);
+    b.setAttribute('aria-selected', b.dataset.hazard === id);
+  });
+  document.querySelectorAll('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== id));
+  $('enter-sim').textContent = ENTER[id];
   document.querySelectorAll('.panel').forEach((p) => {
     const on = p.dataset.panel === id;
     p.hidden = !on;
-    if (on) gsap.fromTo(p, { clipPath: 'inset(0 0 100% 0)', y: 10 }, { clipPath: 'inset(0 0 0% 0)', y: 0, duration: 0.7, ease: 'expo.out' });
+    if (on && screen === 'sim') gsap.fromTo(p, { clipPath: 'inset(0 0 100% 0)', y: 10 }, { clipPath: 'inset(0 0 0% 0)', y: 0, duration: 0.7, ease: 'expo.out' });
   });
   setWheelZoom(hazard.zoomWithWheel);
+}
+/** A top tab: swaps the live simulation, or just the copy when no simulation is on screen. */
+function pickHazard(id) {
+  if (HAZARDS[id] === hazard) return;
+  if (screen === 'sim') return switchHazard(id);
+  setHazard(id);
+  gsap.fromTo('.intro-body:not([hidden]) [data-for]:not([hidden])', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', stagger: 0.05 });
+}
+function switchHazard(id) {
+  if (HAZARDS[id] === hazard) return;
+  hazard.deactivate();
+  setHazard(id);
   if (!place.ready) cardNoPlace();
   hazard.activate();
   setLegend(legendKey());
@@ -310,7 +335,7 @@ function switchHazard(id) {
   }
   gsap.fromTo('.card', { y: 12, opacity: 0.4 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out' });
 }
-document.querySelectorAll('.hz').forEach((b) => b.addEventListener('click', () => switchHazard(b.dataset.hazard)));
+document.querySelectorAll('.hz').forEach((b) => b.addEventListener('click', () => pickHazard(b.dataset.hazard)));
 
 // scroll over the map: hazard-specific (flood raises the water); ignored on the intro
 let ctaGone = false;
@@ -321,6 +346,7 @@ $('globe').addEventListener(
     e.preventDefault();
     if (hazard.wheel(e.deltaY) && !ctaGone) {
       ctaGone = true;
+      gsap.killTweensOf('#cta');
       gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' });
     }
   },
@@ -330,6 +356,7 @@ $('globe').addEventListener(
 document.querySelectorAll('.panel .tag.primary').forEach((b) =>
   b.addEventListener('click', () => {
     ctaGone = true;
+    gsap.killTweensOf('#cta');
     gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' });
   }),
 );
@@ -367,7 +394,7 @@ document.querySelectorAll('.panel input[type=range]').forEach((inp) => {
   inp.addEventListener('pointerdown', grab);
   inp.addEventListener('keydown', grab);
   inp.addEventListener('change', () => {
-    if (!ctaGone) (ctaGone = true), gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' });
+    if (!ctaGone) (ctaGone = true), gsap.killTweensOf('#cta'), gsap.to('#cta', { opacity: 0, y: -20, duration: 0.6, ease: 'expo.out' });
     const b = /…|run the|choose/i.test(before?.text || '') ? null : before?.text; // only compare real results
     before = null;
     setTimeout(() => {
@@ -498,7 +525,7 @@ $('search').addEventListener('submit', async (e) => {
 cardNoPlace();
 camera.setView({ destination: Cesium.Cartesian3.fromDegrees(PRESETS.toronto.lon, PRESETS.toronto.lat, 3000) });
 startOrbit(PRESETS.toronto.lat, PRESETS.toronto.lon);
-gsap.from(['.intro-top', '#landing > *', '.intro-left > footer'], { y: 22, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.15 });
+gsap.from(['.topbar > *', '#landing > *', '.intro-left > footer'], { y: 22, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.15 });
 gsap.from('.intro .wordmark', { opacity: 0, y: 24, duration: 1.4, ease: 'expo.out', delay: 0.6 });
 
 // ---------- ?film: hand the app to the demo-video director (film/director.js) ----------
