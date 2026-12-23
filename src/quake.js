@@ -293,13 +293,13 @@ function drawSeis() {
   const W = c.width;
   const Hh = c.height;
   g.clearRect(0, 0, W, Hh);
-  g.strokeStyle = 'rgba(226,255,204,0.18)';
+  g.strokeStyle = 'rgba(45,51,41,0.16)';
   g.lineWidth = 1;
   g.beginPath();
   g.moveTo(0, Hh / 2);
   g.lineTo(W, Hh / 2);
   g.stroke();
-  g.strokeStyle = '#e2ffcc';
+  g.strokeStyle = '#b8431f';
   g.lineWidth = 1.6;
   g.beginPath();
   for (let k = 0; k < n; k++) {

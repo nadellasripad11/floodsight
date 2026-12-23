@@ -135,7 +135,7 @@ const LEGENDS = {
     rows: [
       ['swatch', 'linear-gradient(135deg, #3f6a70, #86b6a6)', 'Floodwater at the set level'],
       ['pin', '', 'Your address · door'],
-      ['swatch hot', '#ff8a5c', 'Card turns orange when water reaches the door'],
+      ['swatch hot', '#d9481c', 'Card turns orange when water reaches the door'],
     ],
   },
   rain: {
@@ -198,5 +198,5 @@ export function announceChange(label, value, before, after, hot) {
   gsap.fromTo(strip, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' });
   clearTimeout(hideStrip);
   hideStrip = setTimeout(() => gsap.to(strip, { opacity: 0, y: 6, duration: 0.5, ease: 'power2.in', onComplete: () => (strip.hidden = true) }), 2800);
-  gsap.fromTo('#verdict', { scale: 1.12, color: '#e2ffcc' }, { scale: 1, clearProps: 'color', duration: 0.6, ease: 'back.out(2)' });
+  gsap.fromTo('#verdict', { scale: 1.12 }, { scale: 1, duration: 0.6, ease: 'back.out(2)' });
 }
