@@ -28,7 +28,11 @@ async function surveyPreset(ctx, key) {
   await until(() => app.place.ready && !app.busy, 60);
 }
 // positions inside the 3D view
-const topLeft = (dy = 0) => (g) => ({ x: g.left + 26, y: g.top + 104 + dy });
+// (in the simulator chips stack under the app's own legend, on the landing page under the wordmark)
+const topLeft = (dy = 0) => (g) => {
+  const l = document.getElementById('legend')?.getBoundingClientRect();
+  return l?.height ? { x: l.left, y: l.bottom + 12 + dy } : { x: g.left + 26, y: g.top + 104 + dy };
+};
 const topRight = (dy = 0) => (g, e) => ({ x: g.right - e.offsetWidth - 22, y: g.top + 22 + dy });
 const bottomRight = (dy = 0) => (g, e) => ({ x: g.right - e.offsetWidth - 22, y: g.bottom - e.offsetHeight - 22 + dy });
 const centre = () => (g, e) => ({ x: g.left + (g.width - e.offsetWidth) / 2, y: g.top + (g.height - e.offsetHeight) / 2 - 20 });
@@ -63,15 +67,15 @@ export const TAKES = {
       await run(1.5, { tiles: true });
     },
     build(T) {
-      T.chip(0.3, 22.2, 'Rainstorm · Union Station, Toronto', topLeft(-6), { cls: 'paper' });
+      T.chip(0.3, 22.2, 'Rainstorm · Union Station, Toronto', topLeft(0), { cls: 'paper' });
       T.showCursor(0.2, { x: 300, y: 600 });
       T.cursor(0.4, 1.0, '#play');
       T.click(1.6, '#play');
       T.hideCursor(2.6);
-      T.chip(5.0, 22.2, 'Rain-on-grid · 101 × 101 cells of 12 m<small>Cesium World Terrain · rainfall − drains, routed downhill each minute</small>', topLeft(44), { cls: 'paper' });
+      T.chip(5.0, 22.2, 'Rain-on-grid · 101 × 101 cells of 12 m<small>Cesium World Terrain · rainfall − drains, routed downhill each minute</small>', topRight(0), { cls: 'paper' });
       T.box(12.2, 16.2, '#verdict', 8);
       T.box(16.3, 22.0, '#card-note', 6);
-      T.chip(16.4, 22.2, 'Damage curve: JRC 2017, from FEMA HAZUS<small>North America residential · 2010 prices · an estimate, not an appraisal</small>', topLeft(112), { cls: 'paper' });
+      T.chip(16.4, 22.2, 'Damage curve: JRC 2017, from FEMA HAZUS<small>North America residential · 2010 prices · an estimate, not an appraisal</small>', topRight(56), { cls: 'paper' });
     },
   },
 
@@ -113,18 +117,21 @@ export const TAKES = {
       T.chip(19.6, 29.4, '<b>92%</b>preferred a moving 3D flood view<small>NYU Tandon · Sunset Park, Brooklyn · 2025</small>', topLeft(0), { cls: 'big' });
       T.cursor(27.6, 1.9, '#hero-q');
       // S4 · the live site: type an address
-      T.chip(30.2, 41.6, `<i></i>${LIVE_URL}<em>live</em>`, topRight(), { cls: 'f-url', rise: 8 });
+      T.chip(30.2, 41.6, `<i></i>${LIVE_URL}<em>live</em>`, topRight(66), { cls: 'f-url', rise: 8 });
       T.click(30.5, '#hero-q', () => document.getElementById('hero-q').focus());
       T.type(30.7, '#hero-q', ADDRESS, 15);
       T.cursor(32.8, 0.6, '#hero-search button');
       T.click(33.6, '#hero-search button');
       T.hideCursor(35.2);
       // S5 · the report's real numbers
-      T.box(42.3, 46.0, '#r-flood-num', 8);
-      T.box(42.3, 46.0, '#r-quake-num', 8);
-      T.box(46.2, 50.4, '#r-flood-num', 8);
+      T.cursor(41.6, 0.8, '.hz[data-hazard="quake"]'); // one hazard per screen: show the quake card, then back to flood
+      T.click(42.6, '.hz[data-hazard="quake"]');
+      T.box(43.4, 45.2, '#r-quake-num', 8);
+      T.cursor(44.5, 0.7, '.hz[data-hazard="flood"]');
+      T.click(45.5, '.hz[data-hazard="flood"]');
+      T.box(46.4, 50.4, '#r-flood-num', 8);
       T.box(50.6, 54.0, '.rcard .rc-src', 5);
-      T.chip(46.2, 54.0, 'Real data: flood + quake · Scenario: tornado', topRight(), { cls: 'paper' });
+      T.chip(46.2, 54.0, 'Real data: flood + quake · Scenario: tornado', topRight(66), { cls: 'paper' });
       T.cursor(52.6, 1.3, '#enter-sim');
       T.click(54.4, '#enter-sim');
       // S6 · the 3D twin
@@ -150,14 +157,14 @@ export const TAKES = {
     },
     build(T) {
       const row = () => [...document.querySelectorAll('.qrow')].find((b) => /Mineral|Virginia|2011/.test(b.textContent));
-      T.chip(0.6, S_AT + 6.5, 'Real USGS catalog + ShakeMap · a replay, not a prediction', topLeft(62), { cls: 'paper' });
+      T.chip(0.6, RC + 1.8, 'Real USGS catalog + ShakeMap · a replay, not a prediction', topLeft(0), { cls: 'paper' });
       T.cursor(1.0, 1.4, () => { const r = row().getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top + r.height / 2 }; });
       T.click(2.6, null, () => row().click());
       T.box(15.8, 18.6, '#verdict', 8);
       T.cursor(9.6, 1.2, '#run-quake');
       T.click(RC, '#run-quake');
       T.hideCursor(RC + 1.0);
-      T.chip(RC + 2.0, S_AT + 6.5, 'P ≈ 6.0 km/s · S ≈ 3.5 km/s<small>Slowed to 1/6 as each wave crosses the address</small>', topLeft(106), { cls: 'paper' });
+      T.chip(RC + 2.0, P_AT - 0.2, 'P ≈ 6.0 km/s · S ≈ 3.5 km/s<small>Slowed to 1/6 as each wave crosses the address</small>', topLeft(0), { cls: 'paper' });
       // tornado what-if
       T.showCursor(TOR - 0.6, { x: 420, y: 400 });
       T.cursor(TOR - 0.5, 0.8, '.hz[data-hazard="tornado"]');
@@ -166,8 +173,8 @@ export const TAKES = {
       T.cursor(TOR + 3.8, 0.9, '#run-tornado');
       T.click(TOR + 4.9, '#run-tornado');
       T.hideCursor(TOR + 5.8);
-      T.chip(TOR + 1.0, TOR + 15.9, 'What-if scenario · not a forecast', topLeft(-6), { cls: 'paper' });
-      T.chip(TOR + 6.0, TOR + 15.9, 'EF4 · NWS Enhanced Fujita scale<small>Funnel, debris and storm deck: ~1,500 particles · 20× time-lapse</small>', topLeft(44), { cls: 'paper' });
+      T.chip(TOR + 1.0, TOR + 15.9, 'What-if scenario · not a forecast', topLeft(0), { cls: 'paper' });
+      T.chip(TOR + 6.0, TOR + 15.9, 'EF4 · NWS Enhanced Fujita scale<small>20× time-lapse</small>', topLeft(40), { cls: 'paper' });
     },
   },
 
@@ -206,16 +213,16 @@ export const TAKES = {
     },
     build(T, ctx) {
       const m = ctx.meta || {};
-      T.dim(0.0, 19.0, 0.8);
+      T.dim(0.0, 19.0, 0.93);
       T.el(0.3, 18.8, `<div class="f-card"><h3>How it's built</h3>
         <div class="cols">
           <div class="col"><h4>Borrowed</h4><p>Google Photorealistic 3D Tiles + geocoder<br>Cesium World Terrain (bare earth)<br>USGS earthquake catalog + ShakeMaps<br>CesiumJS · GSAP · Cloudflare Workers</p></div>
-          <div class="col mine"><h4>Built during GenHacks</h4><p>Address → survey pipeline<br>Bathtub flood + rain-on-grid storm model<br>Depth-damage estimate (JRC / HAZUS)<br>Particle tornado on the EF scale<br>P/S wave replay from real ShakeMaps</p></div>
+          <div class="col mine"><h4>Built during GenHacks</h4><p>Address → survey pipeline<br>Bathtub flood + rain-on-grid storm model<br>Depth-damage estimate (JRC / HAZUS)<br>Particle tornado on the EF scale<br>P/S wave replay from real ShakeMaps<br>Tested on 403 Hurricane Sandy flood marks</p></div>
         </div>
         <p class="flow">Address → geocode → bare earth at the door vs. lowest ground within ~1.3 km → USGS shaking at the address → survey report → 3D twin</p>
         <div class="meta"><span>Solo build</span><span>${m.commits ? `${m.commits} commits since ${m.since}` : 'Public commit history'}</span><span>AI coding assistant: Claude Code</span><span>Narration: ElevenLabs AI voice</span></div>
       </div>`, centre(), { rise: 16, fade: 0.6 });
-      T.dim(26.6, 31.0, 0.82, 0.7);
+      T.dim(26.6, 31.0, 0.93, 0.7);
       T.el(26.9, 31.0, `<div class="f-end"><b>FloodSight</b><p>${LIVE_URL}</p><p>github.com/nadellasripad11/floodsight</p>
         <p class="s">GenHacks Open 2026 · Healthcare &amp; Environmental</p><p class="s" style="margin-top:6px">Data: Google · Cesium · USGS · JRC</p></div>`, centre(), { rise: 14, fade: 0.7 });
     },
