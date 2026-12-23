@@ -107,8 +107,8 @@ export function updatePin(visible) {
   const p = toWindow(scene, target);
   const w = viewer.canvas.clientWidth;
   const h = viewer.canvas.clientHeight;
-  const v = Cesium.Cartesian3.subtract(target, camera.position, tmp);
-  const ahead = Cesium.Cartesian3.dot(v, camera.direction) > 0;
+  const v = Cesium.Cartesian3.subtract(target, camera.positionWC, tmp);
+  const ahead = Cesium.Cartesian3.dot(v, camera.directionWC) > 0;
   const inside = p && ahead && p.x > 30 && p.x < w - 30 && p.y > 70 && p.y < h - 20;
   marker.hidden = !inside;
   off.hidden = inside;
@@ -117,8 +117,8 @@ export function updatePin(visible) {
     return;
   }
   // off screen: an arrow on the frame edge pointing at the address
-  const x = Cesium.Cartesian3.dot(v, camera.right);
-  const y = Cesium.Cartesian3.dot(v, camera.up);
+  const x = Cesium.Cartesian3.dot(v, camera.rightWC);
+  const y = Cesium.Cartesian3.dot(v, camera.upWC);
   const a = Math.atan2(-y, x);
   const cx = w / 2, cy = h / 2;
   const k = Math.min((cx - 70) / Math.max(1e-6, Math.abs(Math.cos(a))), (cy - 40) / Math.max(1e-6, Math.abs(Math.sin(a))));
