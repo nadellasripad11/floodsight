@@ -19,6 +19,7 @@ const LAYER = OV.querySelector('.f-layer');
 const CUR = OV.querySelector('.f-cursor');
 const RING = OV.querySelector('.f-ring');
 const CAP = OV.querySelector('.f-cap');
+if (/[?&]clean\b/.test(location.search)) OV.style.display = 'none'; // ?film&clean: gallery stills without captions or labels
 document.addEventListener('DOMContentLoaded', () => document.body.appendChild(OV));
 
 /** the visible 3D view (landing sheet, report sheet or simulator frame) */
